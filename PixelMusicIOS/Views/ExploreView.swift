@@ -3,6 +3,7 @@ import SwiftUI
 struct ExploreView: View {
     let onScrollDelta: (CGFloat) -> Void
 
+    @EnvironmentObject private var store: LocalStore
     @EnvironmentObject private var player: AudioPlayerEngine
     @Environment(\.pixelScheme) private var scheme
 
@@ -98,6 +99,16 @@ struct ExploreView: View {
                         ProgressView()
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 28)
+                    } else if moodTracks.isEmpty {
+                        VStack(spacing: 14) {
+                            Label("No tracks available", systemImage: "wifi.exclamationmark").font(.headline)
+                            Button("Try again") { Task { await loadMood(selectedMood) } }.buttonStyle(.bordered)
+                            let offline = store.libraryTracks.filter(\.isDownloadedOrLocal)
+                            if !offline.isEmpty {
+                                Text("Available offline").font(.headline)
+                                SongRows(tracks: offline)
+                            }
+                        }.frame(maxWidth: .infinity)
                     } else {
                         VStack(spacing: 6) {
                             ForEach(moodTracks) { track in
@@ -141,9 +152,10 @@ struct ExploreView: View {
 
     private func loadMood(_ mood: String) async {
         isLoading = true
-        defer { isLoading = false }
+        moodTracks = []
+        defer { if mood == selectedMood { isLoading = false } }
         let query = mood == "Trending" ? "top hits songs" : "\(mood) songs"
-        if let tracks = try? await SaavnService.searchSongs(query: query, limit: 20) {
+        if let tracks = try? await SaavnService.searchSongs(query: query, limit: 20), mood == selectedMood, !Task.isCancelled {
             moodTracks = tracks
         }
     }

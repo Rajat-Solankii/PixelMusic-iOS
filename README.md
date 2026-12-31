@@ -2,6 +2,17 @@
 
 Native SwiftUI port of **PixelMusic** designed to build completely on **GitHub Actions (`macos-15`)** from Windows — no local Mac required.
 
+[Android screen inventory and iOS coverage](ANDROID_SCREENS.md)
+
+## Finding the new screens
+
+- Home > Your music and mixes opens history, rankings and full collections.
+- Library > Artists opens discographies. Library > Playlists supports editing and JSON metadata exchange.
+- Explore > Podcasts organizes imported episodes. Turn on DJ Space in Settings > Experimental to mix imported files.
+- Settings > Accounts connects ListenBrainz. Other music sites open in Safari without transferring account sessions to the app.
+- Settings > Widget Studio previews the iOS 17+ shortcut widget. Configure the installed widget with Edit Widget. Sign the extension along with the app.
+- The player menu opens song details, share cards, timed LRC input, equalizer and saved presets.
+
 ## What's included
 - **Expressive UI & Themes:** Exact PixelMusic **Sage**, **Sunset Orange**, and **Purple Pink** light/dark palettes, dynamic album-art tinting, native frosted glass blur, **Expressive / Default / Full Width** nav bar styles, collapse-on-scroll with **Inline Dock Mini Player** (title/artist in compact mode only), and **Expressive / Classic / Kinetic** Full Player layouts.
 - **Real Audio Playback:** `AVPlayer` with background audio mode, lock-screen / Dynamic Island / AirPods controls (`MPNowPlayingInfoCenter` + `MPRemoteCommandCenter`), **AirPlay** picker, shuffle, repeat, sleep timer, and editable **Next up** queue.

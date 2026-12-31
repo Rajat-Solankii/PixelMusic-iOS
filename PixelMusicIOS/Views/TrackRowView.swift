@@ -11,6 +11,7 @@ struct TrackRowView: View {
     @Environment(\.pixelScheme) private var scheme
     @AppStorage("compactRows") private var compact = false
     @AppStorage("autoExpand") private var autoExpand = false
+    @State private var deleteFile = false
     @State private var info = false
     @State private var showPlaylistPicker = false
 
@@ -98,7 +99,7 @@ struct TrackRowView: View {
 
                 if track.source == .local {
                     Button(role: .destructive) {
-                        store.removeTrack(track)
+                        deleteFile = true
                     } label: {
                         Label("Delete local file", systemImage: "trash")
                     }
@@ -121,6 +122,9 @@ struct TrackRowView: View {
             Haptics.tick()
             onTap()
             if autoExpand { player.isPlayerExpanded = true }
+        }
+        .confirmationDialog("Delete this audio file from PixelMusic and its playlists?", isPresented: $deleteFile, titleVisibility: .visible) {
+            Button("Delete local file", role: .destructive) { store.removeTrack(track) }
         }
         .sheet(isPresented: $info) { SongInspector(song: track) }
         .sheet(isPresented: $showPlaylistPicker) {

@@ -13,6 +13,7 @@ struct LibraryView: View {
     @AppStorage("songOrder") private var order = "Added"
     @State private var category: LibraryCategory = .songs
     @State private var sourceFilter: LibrarySourceFilter = .all
+    @State private var importing = false
     @State private var showFileImporter = false
     @State private var showCreatePlaylist = false
     @State private var newPlaylistName = ""
@@ -40,6 +41,7 @@ struct LibraryView: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 14) {
                     header
+                    if importing { ProgressView("Importing audio…") }
                     categoryPills
                     actionBar
                     contentBody
@@ -68,6 +70,8 @@ struct LibraryView: View {
             ) { result in
                 if case .success(let urls) = result {
                     Task {
+                        importing = true
+                        defer { importing = false }
                         let imported = await LocalImportService.importFiles(from: urls)
                         store.upsertTracks(imported)
                         if !imported.isEmpty { Haptics.confirm() }
@@ -257,13 +261,14 @@ struct LibraryView: View {
                 )
             } else {
                 VStack(spacing: 6) {
-                    ForEach(filteredSongs) { track in
+                    let songs = filteredSongs
+                    ForEach(songs) { track in
                         TrackRowView(
                             track: track,
                             isCurrent: player.currentTrack?.id == track.id,
                             isPlaying: player.isPlaying
                         ) {
-                            player.play(track: track, in: filteredSongs)
+                            player.play(track: track, in: songs)
                         }
                     }
                 }
@@ -435,6 +440,7 @@ struct TrackCollectionDetailView: View {
 
     @EnvironmentObject private var player: AudioPlayerEngine
     @Environment(\.pixelScheme) private var scheme
+    @State private var confirmDelete = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -502,6 +508,9 @@ struct TrackCollectionDetailView: View {
         .background(scheme.background.ignoresSafeArea())
         .toolbar(.visible, for: .navigationBar)
         .navigationTitle(title)
+        .confirmationDialog("Delete this playlist? Songs stay in your library.", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Delete playlist", role: .destructive) { onDeletePlaylist?(); dismiss() }
+        }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if let playlistID {
@@ -509,11 +518,10 @@ struct TrackCollectionDetailView: View {
                     NavigationLink("Edit") { PlaylistEditor(id: playlistID) }
                 }
             }
-            if let onDeletePlaylist {
+            if onDeletePlaylist != nil {
                 ToolbarItem(placement: .destructiveAction) {
                     Button(role: .destructive) {
-                        onDeletePlaylist()
-                        dismiss()
+                        confirmDelete = true
                     } label: {
                         Image(systemName: "trash")
                     }

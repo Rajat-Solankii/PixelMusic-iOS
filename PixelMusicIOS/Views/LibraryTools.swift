@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 struct LibraryTools: View {
     @EnvironmentObject private var store: LocalStore
+    @State private var selection = BackupSelection()
     @State private var exportURL: URL?
     @State private var importing = false
     @State private var message = ""
@@ -10,8 +11,17 @@ struct LibraryTools: View {
     var body: some View {
         List {
             Section {
+                NavigationLink("Choose backup and restore sections") {
+                    Form {
+                        Text("Track metadata is always included. Choose the other sections to export or merge.")
+                        Toggle("Playlists", isOn: $selection.playlists)
+                        Toggle("Liked songs", isOn: $selection.favorites)
+                        Toggle("Listening history", isOn: $selection.history)
+                        Toggle("Saved queues", isOn: $selection.queues)
+                    }.navigationTitle("Backup sections").onAppear { exportURL = nil }
+                }
                 Button("Prepare metadata backup") {
-                    exportURL = BackupService.exportBackupFile(from: store)
+                    exportURL = BackupService.exportBackupFile(from: store, selection: selection)
                     message = exportURL == nil ? "Could not create backup." : ""
                 }
                 if let exportURL {
@@ -20,7 +30,7 @@ struct LibraryTools: View {
                 Button("Merge backup from Files") { importing = true }
                 if !message.isEmpty { Text(message).foregroundStyle(.secondary) }
             } footer: {
-                Text("Backups include listening history and library metadata. Keep audio files separately. Merging keeps existing items and settings.")
+                Text("Backups contain private library metadata and selected sections. Keep audio files separately. Merging keeps existing items and settings.")
             }
             Section("Possible duplicates") {
                 let groups = BackupService.findDuplicates(in: store.libraryTracks)
@@ -38,7 +48,7 @@ struct LibraryTools: View {
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             do {
                 let url = try result.get()
-                message = try BackupService.restoreBackup(from: url, into: store, replaceExisting: false).get()
+                message = try BackupService.restoreBackup(from: url, into: store, replaceExisting: false, selection: selection).get()
                 exportURL = nil
             } catch { message = error.localizedDescription }
         }

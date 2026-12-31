@@ -4,13 +4,24 @@ struct WhatsNewSheetView: View {
     @EnvironmentObject private var store: LocalStore
     @Environment(\.pixelScheme) private var scheme
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("inboxDefault") private var initialTab = "Team"
+    @State private var current = ""
     @State private var isRefreshing = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 6) {
-                    if store.announcements.isEmpty {
+                    Picker("What's new", selection: $current) {
+                        Text("Team").tag("Team")
+                        Text("Songs").tag("Songs")
+                    }.pickerStyle(.segmented).padding(.bottom, 12)
+                    if current == "Songs" {
+                        Text("Recently added to your library").font(.headline)
+                        let songs = Array(store.libraryTracks.sorted { $0.addedAt > $1.addedAt }.prefix(50))
+                        if songs.isEmpty { Text("Import your first song in Library.") }
+                        SongRows(tracks: songs)
+                    } else if store.announcements.isEmpty {
                         VStack(spacing: 10) {
                             Image(systemName: "newspaper")
                                 .font(.system(size: 32))
@@ -81,10 +92,22 @@ struct WhatsNewSheetView: View {
                     }
                 }
             }
+            .toolbar {
+                ToolbarItem(placement: .bottomBar) {
+                    Menu("Default tab") {
+                        Picker("Default tab", selection: $initialTab) {
+                            Text("Team").tag("Team")
+                            Text("Songs").tag("Songs")
+                        }
+                    }
+                }
+            }
+            .onChange(of: current) { if $0 == "Team" { store.markAnnouncementsRead() } }
             .task {
+                current = initialTab
                 let items = await AnnouncementsService.fetchAnnouncements()
                 if !items.isEmpty { store.setAnnouncements(items) }
-                store.markAnnouncementsRead()
+                if current == "Team" { store.markAnnouncementsRead() }
             }
         }
         .presentationDetents([.medium, .large])
