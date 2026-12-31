@@ -184,17 +184,7 @@ struct ArtistGroup: Identifiable, Equatable {
     let tracks: [Track]
 }
 
-struct LyricsLine: Identifiable, Equatable {
-    let id: Int
-    let timeSeconds: Double?
-    let text: String
-}
 
-struct LyricsResult: Equatable {
-    let lines: [LyricsLine]
-    let isSynced: Bool
-    let provider: String
-}
 
 enum AppTab: String, CaseIterable, Identifiable {
     case home

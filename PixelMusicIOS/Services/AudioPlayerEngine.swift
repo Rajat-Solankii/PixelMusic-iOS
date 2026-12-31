@@ -21,6 +21,8 @@ final class AudioPlayerEngine: ObservableObject {
     @Published var sleepTimerRemainingSeconds: Int? = nil
     @Published var errorMessage: String? = nil
     @Published var activeDownloads: Set<String> = []
+    @Published var currentFormatInfo: StreamFormatInfo? = nil
+    @Published var usingEQEngine: Bool = false
 
     var currentTrack: Track? {
         guard currentIndex >= 0 && currentIndex < queue.count else { return nil }
@@ -28,17 +30,23 @@ final class AudioPlayerEngine: ObservableObject {
     }
 
     private let store: LocalStore
-    private let player = AVPlayer()
+    private var primaryPlayer = AVPlayer()
+    private var outgoingFadePlayer: AVPlayer?
+    private let eqGraph = EqualizerAudioGraph()
     private var timeObserverToken: Any?
+    private var eqPollTask: Task<Void, Never>?
+    private var crossfadeTask: Task<Void, Never>?
     private var endObserver: NSObjectProtocol?
     private var itemStatusObserver: NSKeyValueObservation?
     private var playbackStartedAt: Date?
     private var accumulatedSeconds: Double = 0
+    private var scrobbledCurrentTrack = false
     private var recentSignatures: [String] = []
     private var sleepTimerTask: Task<Void, Never>?
     private var lyricsTask: Task<Void, Never>?
     private var artTask: Task<Void, Never>?
     private var refillTask: Task<Void, Never>?
+    private var previewStopTask: Task<Void, Never>?
     private var cachedArtwork: UIImage?
 
     init(store: LocalStore) {
@@ -46,11 +54,13 @@ final class AudioPlayerEngine: ObservableObject {
         configureAudioSession()
         configureRemoteCommands()
         attachTimeObserver()
+        applyEQPreferences()
     }
 
     // MARK: - Playback Control
 
-    func play(track: Track, in contextQueue: [Track]? = nil) {
+    func play(track: Track, in contextQueue: [Track]? = nil, startAtSeconds: Double = 0) {
+        previewStopTask?.cancel()
         flushListeningEvent()
         errorMessage = nil
 
@@ -71,7 +81,46 @@ final class AudioPlayerEngine: ObservableObject {
         }
 
         store.upsertTrack(track)
-        loadAndPlayCurrent()
+        loadAndPlayCurrent(autoPlay: true, startAtSeconds: startAtSeconds)
+    }
+
+    /// Plays a 20-second highlight clip for PixelWrapped stories.
+    func playHighlightPreview(title: String, artist: String) {
+        previewStopTask?.cancel()
+        Task { [weak self] in
+            guard let self else { return }
+            if let existing = self.store.libraryTracks.first(where: {
+                $0.title.caseInsensitiveCompare(title) == .orderedSame &&
+                $0.displayArtist.caseInsensitiveCompare(artist) == .orderedSame
+            }) {
+                self.play(track: existing, startAtSeconds: max(0, existing.durationSeconds * 0.25))
+            } else if let hits = try? await SaavnService.searchSongs(query: "\(title) \(artist)", limit: 1),
+                      let hit = hits.first {
+                self.play(track: hit, startAtSeconds: max(0, hit.durationSeconds * 0.25))
+            }
+            self.previewStopTask = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(20))
+                if !Task.isCancelled {
+                    self?.pause()
+                }
+            }
+        }
+    }
+
+    func switchQuality(to quality: StreamingQuality) {
+        let resumeTime = currentTime
+        let wasPlaying = isPlaying
+        store.updatePreferences { $0.streamingQuality = quality }
+        guard currentTrack != nil else { return }
+        loadAndPlayCurrent(autoPlay: wasPlaying, startAtSeconds: resumeTime, skipCrossfade: true)
+    }
+
+    func applyEQPreferences() {
+        eqGraph.apply(
+            enabled: store.preferences.eqEnabled,
+            bands: store.preferences.eqBands,
+            bassBoost: store.preferences.bassBoost
+        )
     }
 
     func playNext(_ track: Track) {
@@ -137,7 +186,11 @@ final class AudioPlayerEngine: ObservableObject {
 
     func pause() {
         accumulateElapsed()
-        player.pause()
+        if usingEQEngine {
+            eqGraph.pause()
+        } else {
+            primaryPlayer.pause()
+        }
         isPlaying = false
         updateNowPlaying()
     }
@@ -145,7 +198,11 @@ final class AudioPlayerEngine: ObservableObject {
     func resume() {
         guard currentTrack != nil else { return }
         try? AVAudioSession.sharedInstance().setActive(true)
-        player.play()
+        if usingEQEngine {
+            eqGraph.resume()
+        } else {
+            primaryPlayer.play()
+        }
         isPlaying = true
         playbackStartedAt = Date()
         updateNowPlaying()
@@ -217,8 +274,18 @@ final class AudioPlayerEngine: ObservableObject {
 
     func seek(to seconds: Double) {
         let clamped = max(0, min(seconds, max(duration, seconds)))
+        if usingEQEngine {
+            let wasPlaying = isPlaying
+            eqGraph.play(from: clamped) { [weak self] in
+                self?.next()
+            }
+            if !wasPlaying { eqGraph.pause() }
+            currentTime = clamped
+            updateNowPlaying()
+            return
+        }
         let cm = CMTime(seconds: clamped, preferredTimescale: 600)
-        player.seek(to: cm, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
+        primaryPlayer.seek(to: cm, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.currentTime = clamped
                 self?.updateNowPlaying()
@@ -258,8 +325,15 @@ final class AudioPlayerEngine: ObservableObject {
 
     func stop() {
         flushListeningEvent()
-        player.pause()
-        player.replaceCurrentItem(with: nil)
+        crossfadeTask?.cancel()
+        eqPollTask?.cancel()
+        previewStopTask?.cancel()
+        eqGraph.stop()
+        usingEQEngine = false
+        primaryPlayer.pause()
+        primaryPlayer.replaceCurrentItem(with: nil)
+        outgoingFadePlayer?.pause()
+        outgoingFadePlayer = nil
         queue = []
         currentIndex = -1
         isPlaying = false
@@ -267,6 +341,7 @@ final class AudioPlayerEngine: ObservableObject {
         currentTime = 0
         duration = 0
         currentLyrics = nil
+        currentFormatInfo = nil
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
     }
 
@@ -304,29 +379,87 @@ final class AudioPlayerEngine: ObservableObject {
 
     // MARK: - Private Loading
 
-    private func loadAndPlayCurrent(autoPlay: Bool = true) {
+    private func loadAndPlayCurrent(autoPlay: Bool = true, startAtSeconds: Double = 0, skipCrossfade: Bool = false, bypassEQ: Bool = false) {
         guard let track = currentTrack else { return }
         let sig = track.normalizedSignature
         recentSignatures.removeAll { $0 == sig }
         recentSignatures.append(sig)
         if recentSignatures.count > 60 { recentSignatures.removeFirst(recentSignatures.count - 60) }
 
-        currentTime = 0
+        currentTime = startAtSeconds
         duration = track.durationSeconds
         isBuffering = true
         currentLyrics = nil
         cachedArtwork = nil
         accumulatedSeconds = 0
+        scrobbledCurrentTrack = false
         playbackStartedAt = nil
 
-        guard let url = track.resolvedPlaybackURL(quality: store.preferences.streamingQuality) else {
-            isBuffering = false
-            isPlaying = false
-            errorMessage = "Audio stream unavailable for \(track.title)."
+        // YouTube browse items arrive without direct stream URLs; match smoothly to JioSaavn 320 kbps AAC.
+        guard let resolvedURL = track.resolvedPlaybackURL(quality: store.preferences.streamingQuality) else {
+            if track.source == .online {
+                Task { [weak self] in
+                    guard let self else { return }
+                    let hits = (try? await SaavnService.searchSongs(query: "\(track.title) \(track.displayArtist)", limit: 2)) ?? []
+                    if let match = hits.first,
+                       var updated = self.currentTrack, updated.id == track.id {
+                        updated.streamURLs = match.streamURLs
+                        if updated.durationSeconds <= 0 { updated.durationSeconds = match.durationSeconds }
+                        if updated.artworkURL == nil { updated.artworkURL = match.artworkURL }
+                        self.queue[self.currentIndex] = updated
+                        self.store.upsertTrack(updated)
+                        self.loadAndPlayCurrent(autoPlay: autoPlay, startAtSeconds: startAtSeconds, skipCrossfade: skipCrossfade)
+                    } else {
+                        self.isBuffering = false
+                        self.isPlaying = false
+                        self.errorMessage = "Audio stream unavailable for \(track.title)."
+                    }
+                }
+            } else {
+                isBuffering = false
+                isPlaying = false
+                errorMessage = "Local file missing for \(track.title)."
+            }
             return
         }
 
-        let item = AVPlayerItem(url: url)
+        let ext = resolvedURL.pathExtension.lowercased()
+        let isLocalFile = resolvedURL.isFileURL
+        let isLossless = ["flac", "alac", "wav", "aiff"].contains(ext)
+        let codec = ext.isEmpty ? "AAC" : (ext == "mp4" ? "AAC" : ext.uppercased())
+
+        // Use real 10-band AVAudioEngine EQ path for local / offline files when EQ is enabled.
+        if isLocalFile && store.preferences.eqEnabled && !bypassEQ {
+            startEQPlayback(track: track, url: resolvedURL, startAtSeconds: startAtSeconds, autoPlay: autoPlay, codec: codec, isLossless: isLossless)
+            return
+        }
+
+        // Tear down EQ graph if previously active.
+        eqPollTask?.cancel()
+        if usingEQEngine {
+            eqGraph.stop()
+            usingEQEngine = false
+        }
+
+        // Prepare crossfade if enabled and switching from an already-playing AVPlayer item.
+        let xfSeconds = skipCrossfade ? 0 : store.preferences.crossfadeSeconds
+        crossfadeTask?.cancel()
+        if xfSeconds > 0 && isPlaying && primaryPlayer.currentItem != nil {
+            outgoingFadePlayer?.pause()
+            outgoingFadePlayer = primaryPlayer
+            let nextPlayer = AVPlayer()
+            nextPlayer.volume = 0.0
+            detachTimeObserver()
+            primaryPlayer = nextPlayer
+            attachTimeObserver()
+            runCrossfade(durationSeconds: xfSeconds)
+        } else {
+            outgoingFadePlayer?.pause()
+            outgoingFadePlayer = nil
+            primaryPlayer.volume = 1.0
+        }
+
+        let item = AVPlayerItem(url: resolvedURL)
         if let endObserver {
             NotificationCenter.default.removeObserver(endObserver)
         }
@@ -349,6 +482,9 @@ final class AudioPlayerEngine: ObservableObject {
                     self.isBuffering = false
                     let secs = observed.duration.seconds
                     if secs.isFinite && secs > 0 { self.duration = secs }
+                    if startAtSeconds > 0 {
+                        self.seek(to: startAtSeconds)
+                    }
                     self.updateNowPlaying()
                 case .failed:
                     self.isBuffering = false
@@ -360,19 +496,111 @@ final class AudioPlayerEngine: ObservableObject {
             }
         }
 
-        player.replaceCurrentItem(with: item)
+        primaryPlayer.replaceCurrentItem(with: item)
         try? AVAudioSession.sharedInstance().setActive(true)
         if autoPlay {
-            player.play()
+            primaryPlayer.play()
             isPlaying = true
             playbackStartedAt = Date()
         } else {
             isPlaying = false
         }
+
+        currentFormatInfo = StreamFormatInfo(
+            sourceLabel: isLocalFile ? (track.source == .local ? "Local Device" : "Offline Cache") : "JioSaavn AAC",
+            codec: codec,
+            bitrateKbps: isLocalFile ? 0 : store.preferences.streamingQuality.rawValue,
+            container: ext.uppercased().isEmpty ? "MP4" : ext.uppercased(),
+            engineLabel: "AVPlayer",
+            host: resolvedURL.host ?? "On Device",
+            isOffline: isLocalFile,
+            isLossless: isLossless,
+            eqActive: false
+        )
+
         updateNowPlaying()
         loadArtworkAndTheme(for: track)
         loadLyrics(for: track)
         maybePrefillAutoQueue(from: track)
+        submitNowPlayingIfConfigured(track: track)
+    }
+
+    private func startEQPlayback(track: Track, url: URL, startAtSeconds: Double, autoPlay: Bool, codec: String, isLossless: Bool) {
+        primaryPlayer.pause()
+        primaryPlayer.replaceCurrentItem(with: nil)
+        crossfadeTask?.cancel()
+        outgoingFadePlayer?.pause()
+        outgoingFadePlayer = nil
+        applyEQPreferences()
+        do {
+            let secs = try eqGraph.load(fileURL: url)
+            duration = secs > 0 ? secs : track.durationSeconds
+            usingEQEngine = true
+            isBuffering = false
+            eqGraph.play(from: startAtSeconds) { [weak self] in
+                self?.next()
+            }
+            if !autoPlay {
+                eqGraph.pause()
+                isPlaying = false
+            } else {
+                isPlaying = true
+                playbackStartedAt = Date()
+            }
+            eqPollTask?.cancel()
+            eqPollTask = Task { [weak self] in
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(250))
+                    guard let self, self.usingEQEngine else { return }
+                    if self.isPlaying {
+                        self.currentTime = min(self.eqGraph.currentTimeSeconds, max(self.duration, 1))
+                        self.maybeScrobbleCurrent()
+                    }
+                }
+            }
+            currentFormatInfo = StreamFormatInfo(
+                sourceLabel: track.source == .local ? "Local Device" : "Offline Cache",
+                codec: codec,
+                bitrateKbps: 0,
+                container: url.pathExtension.uppercased(),
+                engineLabel: "AVAudioEngine 10-Band EQ",
+                host: "On Device",
+                isOffline: true,
+                isLossless: isLossless,
+                eqActive: true
+            )
+            updateNowPlaying()
+            loadArtworkAndTheme(for: track)
+            loadLyrics(for: track)
+            submitNowPlayingIfConfigured(track: track)
+        } catch {
+            // Fall back silently to AVPlayer if file format isn't readable by AVAudioFile.
+            usingEQEngine = false
+            errorMessage = nil
+            eqGraph.stop()
+            loadAndPlayCurrent(autoPlay: autoPlay, startAtSeconds: startAtSeconds, skipCrossfade: true, bypassEQ: true)
+        }
+    }
+
+    private func runCrossfade(durationSeconds: Double) {
+        let outPlayer = outgoingFadePlayer
+        let inPlayer = primaryPlayer
+        let steps = 20
+        let stepDelayMs = max(25, Int((durationSeconds * 1000.0) / Double(steps)))
+        crossfadeTask = Task { [weak self] in
+            for i in 1...steps {
+                try? await Task.sleep(for: .milliseconds(stepDelayMs))
+                if Task.isCancelled { return }
+                let p = Float(i) / Float(steps)
+                inPlayer.volume = p
+                outPlayer?.volume = 1.0 - p
+            }
+            outPlayer?.pause()
+            outPlayer?.replaceCurrentItem(with: nil)
+            if self?.outgoingFadePlayer === outPlayer {
+                self?.outgoingFadePlayer = nil
+            }
+        }
     }
 
     private func loadArtworkAndTheme(for track: Track) {
@@ -423,6 +651,29 @@ final class AudioPlayerEngine: ObservableObject {
         }
     }
 
+    private func submitNowPlayingIfConfigured(track: Track) {
+        let token = store.preferences.listenBrainzToken
+        guard store.preferences.scrobbleEnabled, !token.isEmpty else { return }
+        Task {
+            await ListenBrainzService.submitPlayingNow(token: token, track: track)
+        }
+    }
+
+    private func maybeScrobbleCurrent() {
+        guard !scrobbledCurrentTrack,
+              store.preferences.scrobbleEnabled,
+              !store.preferences.listenBrainzToken.isEmpty,
+              let track = currentTrack else { return }
+        let threshold = min(max(duration * 0.5, 30), 240)
+        if currentTime >= threshold {
+            scrobbledCurrentTrack = true
+            let token = store.preferences.listenBrainzToken
+            Task {
+                await ListenBrainzService.submitListen(token: token, track: track, listenedAt: Date())
+            }
+        }
+    }
+
     private func accumulateElapsed() {
         guard let start = playbackStartedAt else { return }
         accumulatedSeconds += Date().timeIntervalSince(start)
@@ -445,16 +696,24 @@ final class AudioPlayerEngine: ObservableObject {
         try? session.setActive(true)
     }
 
+    private func detachTimeObserver() {
+        if let token = timeObserverToken {
+            primaryPlayer.removeTimeObserver(token)
+            timeObserverToken = nil
+        }
+    }
+
     private func attachTimeObserver() {
         let interval = CMTime(seconds: 0.25, preferredTimescale: 600)
-        timeObserverToken = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
+        timeObserverToken = primaryPlayer.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
             Task { @MainActor [weak self] in
-                guard let self else { return }
+                guard let self, !self.usingEQEngine else { return }
                 let secs = time.seconds
                 if secs.isFinite && secs >= 0 {
                     self.currentTime = secs
+                    self.maybeScrobbleCurrent()
                 }
-                if let itemDur = self.player.currentItem?.duration.seconds, itemDur.isFinite && itemDur > 0 {
+                if let itemDur = self.primaryPlayer.currentItem?.duration.seconds, itemDur.isFinite && itemDur > 0 {
                     self.duration = itemDur
                 }
             }

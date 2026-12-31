@@ -12,6 +12,11 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("Personalize") {
+                    NavigationLink("Customize Home") { HomeEditor() }
+                    NavigationLink("Equalizer and transitions") { SoundEditor() }
+                    NavigationLink("Library backup and duplicates") { LibraryTools() }
+                }
                 Section("Appearance") {
                     Picker("Theme", selection: binding(\.themeMode)) {
                         ForEach(AppThemeMode.allCases) { mode in

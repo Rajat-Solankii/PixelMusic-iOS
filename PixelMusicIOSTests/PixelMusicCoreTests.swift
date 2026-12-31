@@ -66,3 +66,31 @@ final class PixelMusicCoreTests: XCTestCase {
         XCTAssertEqual(stats.topSongs.first?.id, "a")
     }
 }
+
+final class LibraryRegressionTests: XCTestCase {
+    func testEmptyWrapped() {
+        let recap = WrappedEngine.compute(events: [], kind: .allTime)
+        XCTAssertEqual(recap.totalSessions, 0)
+        XCTAssertEqual(recap.totalMinutes, 0)
+        XCTAssertFalse(recap.availableCards.contains(.topSong))
+    }
+
+    func testLibraryMixOnlyUsesLibraryAndDeduplicates() async {
+        let tracks = [
+            Track(id: "1", title: "Chill", artist: "Test", source: .local),
+            Track(id: "2", title: "CHILL!", artist: "Test", source: .local),
+            Track(id: "3", title: "Other", artist: "Test", source: .local)
+        ]
+        let result = await SmartMixEngine.generateMix(mood: .chill, targetCount: 10,
+            includeDiscovery: false, library: tracks, events: [])
+        XCTAssertEqual(result.count, 2)
+        XCTAssertTrue(result.allSatisfy { tracks.contains($0) })
+        XCTAssertEqual(BackupService.findDuplicates(in: tracks).count, 1)
+    }
+
+    func testPresetSizesAndLocalPaths() {
+        XCTAssertTrue(EqualizerPreset.all.allSatisfy { $0.gains.count == 10 })
+        XCTAssertNil(LocalDirectories.fileURL(in: .music, fileName: ".."))
+        XCTAssertNil(LocalDirectories.fileURL(in: .music, fileName: "../state.json"))
+    }
+}

@@ -106,21 +106,40 @@ struct WrappedData: Equatable {
     let totalMinutes: Int
     let totalPlays: Int
     let activeDays: Int
+    let totalDaysInPeriod: Int
     let longestStreakDays: Int
+    let totalSessions: Int
+    let longestSessionMinutes: Int
+    let discoveredSongs: Int
     let peakHour: Int
+    let loudestWeekday: String
     let uniqueSongs: Int
     let uniqueArtists: Int
     let personality: WrappedPersonality
     let topSongs: [WrappedTopItem]
     let topArtists: [WrappedTopItem]
     let topAlbums: [WrappedTopItem]
+    let topGenres: [WrappedGenreItem]
     let hourlyCounts: [Int]
     let weekdayMinutes: [Int] // Mon...Sun
+    let daypartShares: [Double] // Morning, Afternoon, Evening, Night
 
     var peakHourFormatted: String {
         let hour12 = peakHour % 12 == 0 ? 12 : peakHour % 12
         let suffix = peakHour < 12 ? "AM" : "PM"
         return "\(hour12) \(suffix)"
+    }
+
+    var availableCards: [WrappedCardType] {
+        var cards: [WrappedCardType] = [.intro, .minutes]
+        if !topSongs.isEmpty { cards.append(.topSong) }
+        if topSongs.count >= 2 { cards.append(.topSongs) }
+        if !topArtists.isEmpty { cards.append(.topArtist) }
+        if topArtists.count >= 2 { cards.append(.topArtists) }
+        if !topAlbums.isEmpty { cards.append(.topAlbums) }
+        if !topGenres.isEmpty { cards.append(.genres) }
+        cards.append(contentsOf: [.clock, .habits, .personality, .summary])
+        return cards
     }
 }
 
@@ -140,12 +159,43 @@ struct UserPreferences: Codable, Equatable {
     var navBarCompactMode: Bool = false
     var navBarCollapseOnScroll: Bool = true
     var navBarAlwaysCollapsed: Bool = false
+    var navBarCornerRadius: Double = 28
     var frostedGlassEnabled: Bool = true
     var playerLayout: PlayerLayoutStyle = .expressive
     var streamingQuality: StreamingQuality = .veryHigh
     var autoQueueEnabled: Bool = true
     var recentSearches: [String] = []
     var lastReadAnnouncementAt: Double = 0
+    // Home customization
+    var homeSectionOrder: [HomeSectionId] = HomeSectionId.defaultOrder
+    var hiddenHomeSections: [HomeSectionId] = []
+    var yourMixLayout: YourMixLayout = .carousel
+    // Audio & EQ
+    var eqEnabled: Bool = false
+    var eqPresetId: String = "flat"
+    var eqBands: [Float] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    var crossfadeSeconds: Double = 0
+    var bassBoost: Double = 0
+    // Integrations
+    var listenBrainzToken: String = ""
+    var listenBrainzUsername: String = ""
+    var scrobbleEnabled: Bool = true
+    var spotifySpDcCookie: String = ""
+    var spotifyDisplayName: String = ""
+    var losslessEnabled: Bool = false
+    var losslessPoolBaseURL: String = "https://archivepool.vercel.app"
+    var losslessPoolAPIKey: String = ""
+    var proxyEnabled: Bool = false
+    var proxyType: ProxyKind = .http
+    var proxyHost: String = ""
+    var proxyPort: String = ""
+    var language: AppLanguage = .system
+    // Wrapped prefs
+    var wrappedMonthlyEnabled: Bool = true
+    var wrappedCardStyles: [Int] = Array(repeating: 0, count: 12)
+    var wrappedSwatchIndex: Int = 0
+    var wrappedPlayHighlights: Bool = true
+    var wrappedAutoAdvance: Bool = true
 }
 
 enum DeepLinkDestination: Equatable {

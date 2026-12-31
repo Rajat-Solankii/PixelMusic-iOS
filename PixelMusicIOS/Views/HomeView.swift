@@ -29,16 +29,22 @@ struct HomeView: View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 24) {
                 header
-                wrappedCard
-
-                if !store.recentlyPlayedTracks.isEmpty {
-                    recentlyPlayedSection
-                }
-
-                quickPicksSection
-
-                if !store.libraryTracks.isEmpty {
-                    smartMixCard
+                ForEach(store.preferences.homeSectionOrder) { section in
+                    if !store.preferences.hiddenHomeSections.contains(section) {
+                        switch section {
+                        case .wrapped: wrappedCard
+                        case .recentlyPlayed:
+                            if !store.recentlyPlayedTracks.isEmpty { recentlyPlayedSection }
+                        case .quickPicks: quickPicksSection
+                        case .smartMix:
+                            if !store.libraryTracks.isEmpty {
+                                smartMixCard
+                                MixComposer()
+                            }
+                        case .dailyMix: DailyMixShelf()
+                        case .yourMix: FavoriteMixShelf()
+                        }
+                    }
                 }
 
                 Spacer(minLength: 160)

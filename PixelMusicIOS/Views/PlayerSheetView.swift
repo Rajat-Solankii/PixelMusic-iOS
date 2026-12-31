@@ -11,6 +11,7 @@ struct PlayerSheetView: View {
     @State private var isScrubbing = false
     @State private var scrubValue: Double = 0
     @State private var showLyrics = false
+    @State private var showFormat = false
     @State private var showQueue = false
     @State private var showSleepTimer = false
     @State private var showPlaylistPicker = false
@@ -43,6 +44,9 @@ struct PlayerSheetView: View {
                 .padding(.top, 12)
                 .padding(.bottom, 22)
             }
+        }
+        .sheet(isPresented: $showFormat) {
+            NavigationStack { SoundEditor() }
         }
         .sheet(isPresented: $showQueue) {
             QueueSheetView()
@@ -185,6 +189,9 @@ struct PlayerSheetView: View {
             .buttonStyle(RoundedPillPressStyle())
 
             Menu {
+                Button { showFormat = true } label: {
+                    Label("Stream info and equalizer", systemImage: "slider.horizontal.3")
+                }
                 Button { showPlaylistPicker = true } label: {
                     Label("Add to playlist", systemImage: "plus.rectangle.on.rectangle")
                 }
@@ -237,7 +244,7 @@ struct PlayerSheetView: View {
                     .font(.system(size: 12, weight: .semibold, design: .monospaced))
                     .foregroundColor(scheme.onSurfaceVariant)
                 Spacer()
-                Text(track.source == .local ? "LOCAL FILE" : store.preferences.streamingQuality.badgeText)
+                Text(player.currentFormatInfo?.badgeText ?? "Loading…")
                     .font(.system(size: 10.5, weight: .bold, design: .rounded))
                     .foregroundColor(scheme.onSurface)
                     .padding(.horizontal, 10)
@@ -354,6 +361,13 @@ struct LyricsPanelView: View {
     @EnvironmentObject private var player: AudioPlayerEngine
     @Environment(\.pixelScheme) private var scheme
 
+    private func karaoke(_ line: LyricsLine, active: Bool) -> Text {
+        guard active, !line.words.isEmpty else { return Text(line.text) }
+        return line.words.reduce(Text("")) { text, word in
+            text + Text(word.text + " ").foregroundColor(player.currentTime >= word.startSeconds ? accent : scheme.onSurfaceVariant)
+        }
+    }
+
     private var activeIndex: Int? {
         guard let lyrics = player.currentLyrics, lyrics.isSynced else { return nil }
         let t = player.currentTime
@@ -376,7 +390,7 @@ struct LyricsPanelView: View {
 
                             ForEach(lyrics.lines) { line in
                                 let isActive = line.id == activeIndex
-                                Text(line.text)
+                                karaoke(line, active: isActive)
                                     .font(.system(size: isActive ? 22 : 17.5, weight: isActive ? .bold : .medium, design: .rounded))
                                     .foregroundColor(isActive ? scheme.onSurface : scheme.onSurfaceVariant.opacity(lyrics.isSynced ? 0.58 : 0.9))
                                     .frame(maxWidth: .infinity, alignment: .leading)

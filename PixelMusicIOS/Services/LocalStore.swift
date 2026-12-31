@@ -29,7 +29,7 @@ enum LocalDirectories {
     }
 
     static func fileURL(in folder: Folder, fileName: String) -> URL? {
-        guard !fileName.isEmpty, !fileName.contains("/") else { return nil }
+        guard !fileName.isEmpty, fileName != ".", fileName != "..", !fileName.contains("/") else { return nil }
         return url(for: folder).appendingPathComponent(fileName)
     }
 
@@ -298,6 +298,37 @@ final class LocalStore: ObservableObject {
         }
     }
 
+    func replaceAll(with manifest: PixelMusicBackupManifest) {
+        libraryTracks = manifest.libraryTracks
+        playlists = manifest.playlists
+        favoriteIds = Set(manifest.favoriteIds)
+        listeningEvents = manifest.listeningEvents
+        queueHistory = manifest.queueHistory
+        preferences = manifest.preferences
+        scheduleSave()
+    }
+
+    func mergeBackup(_ manifest: PixelMusicBackupManifest) {
+        let existingIds = Set(libraryTracks.map(\.id))
+        for track in manifest.libraryTracks where !existingIds.contains(track.id) {
+            libraryTracks.append(track)
+        }
+        let existingPlaylistIds = Set(playlists.map(\.id))
+        for playlist in manifest.playlists where !existingPlaylistIds.contains(playlist.id) {
+            playlists.append(playlist)
+        }
+        favoriteIds.formUnion(manifest.favoriteIds)
+        let existingEvents = Set(listeningEvents.map(\.id))
+        for event in manifest.listeningEvents where !existingEvents.contains(event.id) {
+            listeningEvents.append(event)
+        }
+        let existingQueues = Set(queueHistory.map(\.id))
+        for entry in manifest.queueHistory where !existingQueues.contains(entry.id) {
+            queueHistory.append(entry)
+        }
+        scheduleSave()
+    }
+
     func clearDownloads() {
         let fm = FileManager.default
         let dir = LocalDirectories.url(for: .downloads)
@@ -318,10 +349,21 @@ final class LocalStore: ObservableObject {
         return playlist.trackIds.compactMap { map[$0] }
     }
 
+    // Older installations predate the expanded audio and Home settings.
+    private static func decodeState(_ data: Data) -> PersistedAppState? {
+        guard var root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let defaults = try? JSONEncoder().encode(UserPreferences()),
+              var settings = try? JSONSerialization.jsonObject(with: defaults) as? [String: Any] else { return nil }
+        settings.merge(root["preferences"] as? [String: Any] ?? [:]) { _, stored in stored }
+        root["preferences"] = settings
+        guard let upgraded = try? JSONSerialization.data(withJSONObject: root) else { return nil }
+        return try? JSONDecoder().decode(PersistedAppState.self, from: upgraded)
+    }
+
     private func load() {
         guard FileManager.default.fileExists(atPath: stateURL.path),
               let data = try? Data(contentsOf: stateURL),
-              let decoded = try? JSONDecoder().decode(PersistedAppState.self, from: data) else {
+              let decoded = Self.decodeState(data) else {
             return
         }
         libraryTracks = decoded.libraryTracks

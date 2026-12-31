@@ -112,7 +112,7 @@ enum LyricsService {
         if let synced = record.syncedLyrics, !synced.isEmpty {
             let lines = parseLRC(synced)
             if !lines.isEmpty {
-                return LyricsResult(lines: lines, isSynced: true, provider: "LRCLIB")
+                return LyricsResult(lines: lines, isSynced: true, isWordSynced: false, provider: "LRCLIB")
             }
         }
         if let plain = record.plainLyrics, !plain.isEmpty {
@@ -122,13 +122,13 @@ enum LyricsService {
                 .enumerated()
                 .map { LyricsLine(id: $0.offset, timeSeconds: nil, text: $0.element) }
             if !lines.isEmpty {
-                return LyricsResult(lines: lines, isSynced: false, provider: "LRCLIB")
+                return LyricsResult(lines: lines, isSynced: false, isWordSynced: false, provider: "LRCLIB")
             }
         }
         return nil
     }
 
-    // MARK: - Parsers (pure & unit-tested)
+    // MARK: - Parsers (Line + Word-level Karaoke)
 
     static func parseLRC(_ text: String) -> [LyricsLine] {
         guard let regex = try? NSRegularExpression(pattern: "\\[(\\d{1,2}):(\\d{2})(?:\\.(\\d{1,3}))?\\](.*)") else {
@@ -163,11 +163,14 @@ enum LyricsService {
         let timingNone = ttml.range(of: #"(?:lrc|itunes):timing\s*=\s*"none""#, options: [.regularExpression, .caseInsensitive]) != nil
 
         let pRegex = try? NSRegularExpression(pattern: "<p\\b([^>]*)>(.*?)</p>", options: [.caseInsensitive, .dotMatchesLineSeparators])
+        let spanRegex = try? NSRegularExpression(pattern: "<span\\b([^>]*)>(.*?)</span>", options: [.caseInsensitive, .dotMatchesLineSeparators])
         let beginRegex = try? NSRegularExpression(pattern: "\\bbegin=\"([^\"]+)\"")
+        let endRegex = try? NSRegularExpression(pattern: "\\bend=\"([^\"]+)\"")
         let tagRegex = try? NSRegularExpression(pattern: "<[^>]+>")
 
-        var timed: [(Double, String)] = []
+        var timed: [(Double, String, [LyricsWord])] = []
         var plain: [String] = []
+        var hasWordTimings = false
 
         if let pRegex {
             let full = NSRange(ttml.startIndex..<ttml.endIndex, in: ttml)
@@ -175,7 +178,40 @@ enum LyricsService {
                 guard let attrR = Range(match.range(at: 1), in: ttml),
                       let bodyR = Range(match.range(at: 2), in: ttml) else { continue }
                 let attrs = String(ttml[attrR])
-                var body = String(ttml[bodyR])
+                let rawBody = String(ttml[bodyR])
+
+                var words: [LyricsWord] = []
+                if !timingNone, let spanRegex, let beginRegex {
+                    let bRange = NSRange(rawBody.startIndex..<rawBody.endIndex, in: rawBody)
+                    let spans = spanRegex.matches(in: rawBody, range: bRange)
+                    for (idx, sm) in spans.enumerated() {
+                        guard let sAttrR = Range(sm.range(at: 1), in: rawBody),
+                              let sBodyR = Range(sm.range(at: 2), in: rawBody) else { continue }
+                        let sAttrs = String(rawBody[sAttrR])
+                        var sText = String(rawBody[sBodyR])
+                        if let tagRegex {
+                            let sr = NSRange(sText.startIndex..<sText.endIndex, in: sText)
+                            sText = tagRegex.stringByReplacingMatches(in: sText, range: sr, withTemplate: "")
+                        }
+                        let cleanWord = SaavnService.unescapeHTML(sText).trimmingCharacters(in: .whitespacesAndNewlines)
+                        let sARange = NSRange(sAttrs.startIndex..<sAttrs.endIndex, in: sAttrs)
+                        if !cleanWord.isEmpty,
+                           let bm = beginRegex.firstMatch(in: sAttrs, range: sARange),
+                           let br = Range(bm.range(at: 1), in: sAttrs),
+                           let start = parseTTMLTime(String(sAttrs[br])) {
+                            var endSec: Double? = nil
+                            if let endRegex,
+                               let em = endRegex.firstMatch(in: sAttrs, range: sARange),
+                               let er = Range(em.range(at: 1), in: sAttrs) {
+                                endSec = parseTTMLTime(String(sAttrs[er]))
+                            }
+                            words.append(LyricsWord(id: idx, startSeconds: start, endSeconds: endSec, text: cleanWord))
+                        }
+                    }
+                    if !words.isEmpty { hasWordTimings = true }
+                }
+
+                var body = rawBody
                 if let tagRegex {
                     let bRange = NSRange(body.startIndex..<body.endIndex, in: body)
                     body = tagRegex.stringByReplacingMatches(in: body, range: bRange, withTemplate: " ")
@@ -192,7 +228,9 @@ enum LyricsService {
                     if let bm = beginRegex.firstMatch(in: attrs, range: aRange),
                        let br = Range(bm.range(at: 1), in: attrs),
                        let seconds = parseTTMLTime(String(attrs[br])) {
-                        timed.append((seconds, text))
+                        timed.append((seconds, text, words))
+                    } else if let firstWord = words.first {
+                        timed.append((firstWord.startSeconds, text, words))
                     }
                 }
             }
@@ -202,9 +240,9 @@ enum LyricsService {
             let distinct = Set(timed.map { Int(($0.0 * 100).rounded()) })
             if !(timed.count >= 2 && distinct.count == 1 && distinct.contains(0)) {
                 let sorted = timed.sorted { $0.0 < $1.0 }.enumerated().map {
-                    LyricsLine(id: $0.offset, timeSeconds: $0.element.0, text: $0.element.1)
+                    LyricsLine(id: $0.offset, timeSeconds: $0.element.0, text: $0.element.1, words: $0.element.2)
                 }
-                return LyricsResult(lines: sorted, isSynced: true, provider: "lrc.red")
+                return LyricsResult(lines: sorted, isSynced: true, isWordSynced: hasWordTimings, provider: "lrc.red")
             }
         }
 
@@ -212,6 +250,7 @@ enum LyricsService {
         return LyricsResult(
             lines: plain.enumerated().map { LyricsLine(id: $0.offset, timeSeconds: nil, text: $0.element) },
             isSynced: false,
+            isWordSynced: false,
             provider: "lrc.red"
         )
     }
