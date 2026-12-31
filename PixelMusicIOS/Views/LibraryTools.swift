@@ -5,6 +5,7 @@ struct LibraryTools: View {
     @EnvironmentObject private var store: LocalStore
     @State private var selection = BackupSelection()
     @State private var exportURL: URL?
+    @State private var busy = false
     @State private var importing = false
     @State private var message = ""
 
@@ -21,8 +22,12 @@ struct LibraryTools: View {
                     }.navigationTitle("Backup sections").onAppear { exportURL = nil }
                 }
                 Button("Prepare metadata backup") {
-                    exportURL = BackupService.exportBackupFile(from: store, selection: selection)
-                    message = exportURL == nil ? "Could not create backup." : ""
+                    busy = true
+                    Task {
+                        defer { busy = false }
+                        exportURL = await BackupService.exportBackupFile(from: store, selection: selection)
+                        message = exportURL == nil ? "Could not create backup." : ""
+                    }
                 }
                 if let exportURL {
                     ShareLink("Save or share backup", item: exportURL)
@@ -45,12 +50,19 @@ struct LibraryTools: View {
             }
         }
         .navigationTitle("Library tools")
+        .disabled(busy)
+        .overlay { if busy { ProgressView("Processing backup…").padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16)) } }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
-            do {
-                let url = try result.get()
-                message = try BackupService.restoreBackup(from: url, into: store, replaceExisting: false, selection: selection).get()
-                exportURL = nil
-            } catch { message = error.localizedDescription }
+            busy = true
+            Task {
+                defer { busy = false }
+                do {
+                    let url = try result.get()
+                    let restored = await BackupService.restoreBackup(from: url, into: store, replaceExisting: false, selection: selection)
+                    message = try restored.get()
+                    exportURL = nil
+                } catch { message = error.localizedDescription }
+            }
         }
     }
 }

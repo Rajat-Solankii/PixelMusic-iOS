@@ -82,6 +82,7 @@ struct PreferenceDetail: View {
     @AppStorage("semanticSearch") private var semantic = true
     @AppStorage("compactRows") private var compact = false
     @AppStorage("playerBlur") private var blur = 56.0
+    @AppStorage("lookupLocalLyrics") private var lookupLocal = false
     @AppStorage("explicitFilter") private var hideExplicit = false
     @AppStorage("enableMixer") private var mixer = false
     @AppStorage("autoExpand") private var autoExpand = false
@@ -135,6 +136,7 @@ struct PreferenceDetail: View {
             Toggle("Related English words", isOn: $semantic)
             Text("Library → Playlists → + → Build from description matches local metadata. It can also use related words from the on-device English embedding when available.")
         case .content:
+            Toggle("Look up lyrics for imported songs online", isOn: $lookupLocal)
             Toggle("Hide explicit results in Search", isOn: $hideExplicit)
             Button("Clear recent searches", role: .destructive) { store.clearRecentSearches() }
             link(.artist)
@@ -253,6 +255,22 @@ struct PreferenceDetail: View {
             .fullScreenCover(isPresented: $showEgg) { PulseGame() }
             LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
             Link("PixelMusic website", destination: URL(string: "https://www.pixelmusic.me")!)
+            NavigationLink("What changed in this build") {
+                List {
+                    Section("Library") { Text("Edit metadata and covers, combine playlists, and match songs from a description.") }
+                    Section("Playback") { Text("Save EQ presets, adjust lyric timing and mix two local tracks in DJ Space.") }
+                    Section("Personalization") { Text("Preview widget shortcuts, reorder Library tabs and customize the player.") }
+                    Section("Testing") { Text("This unsigned testing build requires signing for the app and widget before device installation.") }
+                }.navigationTitle("Release notes")
+            }
+            NavigationLink("Data and privacy") {
+                List {
+                    Text("Imported audio is copied into the app. Deleting a local track removes that copy.")
+                    Text("Search and discovery contact online services. Track information can be sent to lyrics providers during playback, including for imported songs if you enable online lookup in Content.")
+                    Text("ListenBrainz history sharing is optional. Provider websites open in Safari and do not link to your PixelMusic library.")
+                    Text("Backups may contain file names, streaming addresses, playlists and listening history. Keep them private.")
+                }.navigationTitle("Data and privacy")
+            }
             link(.licenses); link(.device)
         default: EmptyView()
         }

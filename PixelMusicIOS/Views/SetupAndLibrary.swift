@@ -62,29 +62,30 @@ struct StoragePage: View {
             Section {
                 LabeledContent("Imported audio", value: ByteCountFormatter.string(fromByteCount: imported, countStyle: .file))
                 LabeledContent("Downloads", value: ByteCountFormatter.string(fromByteCount: downloaded, countStyle: .file))
+                NavigationLink("Cleanup rules") { ReviewRules() }
+                NavigationLink("Download Trash") { DownloadTrashPage() }
                 NavigationLink("Review duplicates") { LibraryTools() }
                 NavigationLink("Browse downloads") { PreferenceDetail(page: .downloads) }
             }
-            Section("Remove downloaded copies") {
+            Section("Move downloaded copies to Trash") {
                 ForEach(store.libraryTracks.filter { $0.source == .online && $0.isDownloadedOrLocal }) { song in
                     Button(song.title, role: .destructive) { selected = song; confirm = true }
                         .disabled(song.id == player.currentTrack?.id)
                 }
-                Button("Clear all downloads", role: .destructive) { selected = nil; confirm = true }
+                Button("Move all downloads to Trash", role: .destructive) { selected = nil; confirm = true }
                     .disabled(downloaded == 0 || player.currentTrack?.isDownloadedOrLocal == true)
                 if !failure.isEmpty { Text(failure) }
             }
         }
         .onAppear { measure() }
-        .confirmationDialog("Remove downloaded audio? Imported files will stay.", isPresented: $confirm, titleVisibility: .visible) {
-            Button("Remove", role: .destructive) {
+        .confirmationDialog("Move downloaded audio to Trash? Imported files will stay.", isPresented: $confirm, titleVisibility: .visible) {
+            Button("Move to Trash", role: .destructive) {
                 failure = ""
-                if let selected {
-                    do {
-                        if let url = LocalDirectories.downloadedURL(forTrackId: selected.id) { try FileManager.default.removeItem(at: url) }
-                        store.objectWillChange.send()
-                    } catch { failure = error.localizedDescription }
-                } else { store.clearDownloads() }
+                do {
+                    let songs = selected.map { [$0] } ?? store.libraryTracks.filter { $0.source == .online && $0.isDownloadedOrLocal }
+                    for song in songs where song.id != player.currentTrack?.id { try DownloadTrash.move(song) }
+                } catch { failure = error.localizedDescription }
+                store.objectWillChange.send()
                 measure()
             }
         }

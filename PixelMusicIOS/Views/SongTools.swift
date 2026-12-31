@@ -69,6 +69,9 @@ struct SongInspector: View {
     @EnvironmentObject private var store: LocalStore
     @EnvironmentObject private var player: AudioPlayerEngine
     @Environment(\.dismiss) private var dismiss
+    @State private var crop = false
+    @State private var pendingImage: UIImage?
+    @State private var saveError = false
     @State private var editing = false
     @State private var sharing = false
 
@@ -79,12 +82,25 @@ struct SongInspector: View {
                     .frame(width: 180, height: 180).frame(maxWidth: .infinity).listRowBackground(Color.clear)
                 if editing {
                     Section("Edit library metadata") {
+                        Button("Change cover artwork") { crop = true }
+                        if let pendingImage { Image(uiImage: pendingImage).resizable().frame(width: 90, height: 90) }
+                        if saveError { Text("Artwork could not be saved.") }
                         TextField("Title", text: $song.title)
                         TextField("Artist", text: $song.artist)
                         TextField("Album", text: $song.album)
                         Toggle("Explicit", isOn: $song.explicit)
                         Button("Save to library") {
                             song.title = song.title.trimmingCharacters(in: .whitespacesAndNewlines)
+                            if let pendingImage {
+                                let file = "cover-\(UUID().uuidString).jpg"
+                                guard let url = LocalDirectories.fileURL(in: .artwork, fileName: file),
+                                      let data = pendingImage.jpegData(compressionQuality: 0.9) else { saveError = true; return }
+                                do { try data.write(to: url, options: .atomic) }
+                                catch { saveError = true; return }
+                                song.localArtworkFileName = file
+                                self.pendingImage = nil
+                                saveError = false
+                            }
                             store.upsertTracks([song])
                             for index in player.queue.indices where player.queue[index].id == song.id {
                                 player.queue[index] = song
@@ -114,6 +130,7 @@ struct SongInspector: View {
                 }
             }.navigationTitle("Song information").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
+            .sheet(isPresented: $crop) { CoverEditor(image: $pendingImage) }
             .sheet(isPresented: $sharing) { SongCardStudio(song: song) }
         }
     }

@@ -4,6 +4,21 @@ Android phone source at 3c091106. Routes come from Screen.kt and AppNavigation.k
 
 An iOS entry identifies the closest implementation and its scope. Missing means no working destination.
 
+## Scope of the port
+
+All 54 phone routes have an entry below. Shared views and substitutes are intentional. Local podcast organization, provider websites, the iOS 17 shortcut widget and global crossfading have narrower functionality than Android. The browser pages do not authorize streaming or import account sessions. A row marked Missing has no iOS implementation in this build.
+
+| Entry point | How to reach it |
+|---|---|
+| Setup | First launch or Settings → Setup |
+| History and chart details | Home → Your music and mixes → Listening insights |
+| Playlist builder | Library → Playlists → + → Build from description |
+| DJ Space | Enable Settings → Experimental, then open Explore |
+| Cover cropping | Song menu → Song information → Edit details |
+| EQ profiles | Settings → Equalizer → turn on EQ → Custom presets |
+| Widget editor | Settings → Widget Studio shows a preview. Use Edit Widget on the Home Screen to apply changes. |
+| Game | Settings → About PixelMusic → tap the waveform |
+
 ## Navigation destinations (54)
 
 | Android screen | Route | iOS implementation |
@@ -152,10 +167,10 @@ An iOS entry identifies the closest implementation and its scope. Missing means 
 | NotificationsPermissionPage | `presentation/screens/SetupScreen.kt` | Android-specific flow omitted |
 | PaletteRegenerateSongSheetContent | `presentation/screens/SettingsCategoryScreen.kt` | Missing |
 | ReviewTabContent | `presentation/screens/storage/SmartStorageScreen.kt` | StoragePage – downloaded copies and duplicates only |
-| RulesTabContent | `presentation/screens/storage/SmartStorageScreen.kt` | Missing |
+| RulesTabContent | `presentation/screens/storage/SmartStorageScreen.kt` | StoragePage – review rules and recover deleted downloads |
 | ShareCardContent | `presentation/components/ShareBottomSheet.kt` | SongCardStudio – custom caption and color |
 | ThemeSelectionPage | `presentation/screens/SetupScreen.kt` | SetupFlow – combined setup checklist |
-| TrashTabContent | `presentation/screens/storage/SmartStorageScreen.kt` | Missing |
+| TrashTabContent | `presentation/screens/storage/SmartStorageScreen.kt` | StoragePage – review rules and recover deleted downloads |
 | UnifiedPlayerSheetV2 | `presentation/components/UnifiedPlayerSheetV2.kt` | PlayerSheetView – shared layout with style variants |
 | WelcomePage | `presentation/screens/SetupScreen.kt` | SetupFlow – combined setup checklist |
 | WrappedShareOverlay | `presentation/screens/wrapped/WrappedCards.kt` | WrappedPosterCard and iOS share sheet |
@@ -176,14 +191,14 @@ An iOS entry identifies the closest implementation and its scope. Missing means 
 | AudioFormatInfoSheet | `presentation/components/AudioFormatInfoSheet.kt` | SoundEditor – 10 bands on local files plus stream details |
 | BackupModuleSelectionDialog | `presentation/components/BackupModuleSelectionDialog.kt` | LibraryTools → Choose backup and restore sections |
 | BackupSectionSelectionDialog | `presentation/screens/SettingsCategoryScreen.kt` | LibraryTools → Choose backup and restore sections |
-| BackupTransferProgressDialog | `presentation/screens/SettingsCategoryScreen.kt` | Missing |
-| BetaInfoBottomSheet | `presentation/components/BetaInfoBottomSheet.kt` | Missing |
+| BackupTransferProgressDialog | `presentation/screens/SettingsCategoryScreen.kt` | LibraryTools – backup preparation and import progress |
+| BetaInfoBottomSheet | `presentation/components/BetaInfoBottomSheet.kt` | About → What changed in this build |
 | BirthdaySurpriseDialog | `presentation/components/BirthdaySurpriseDialog.kt` | Missing |
 | CastBottomSheet | `presentation/components/CastBottomSheet.kt` | AirPlayButton – iOS output picker |
 | CatalogPickerDialog | `presentation/screens/addons/AddonsSettingsScreen.kt` | Missing |
-| ChangelogBottomSheet | `presentation/components/ChangelogBottomSheet.kt` | Missing |
+| ChangelogBottomSheet | `presentation/components/ChangelogBottomSheet.kt` | About → What changed in this build |
 | ChannelActionsBottomSheet | `presentation/telegram/dashboard/TelegramDashboardScreen.kt` | Missing |
-| CoverArtCropperDialog | `presentation/components/EditSongSheet.kt` | Missing |
+| CoverArtCropperDialog | `presentation/components/EditSongSheet.kt` | SongInspector → Edit details → Change cover artwork |
 | CrashReportDialog | `presentation/components/CrashReportDialog.kt` | Missing |
 | CreateAiPlaylistDialog | `presentation/components/PlaylistCreationDialogs.kt` | PlaylistBuilder – local matching and optional English word embeddings, no generative service |
 | CreatePlaylistDialog | `presentation/screens/CreatePlaylistScreen.kt` | LibraryView → Playlists → + |
@@ -194,7 +209,7 @@ An iOS entry identifies the closest implementation and its scope. Missing means 
 | ExploreListSheet | `presentation/components/explore/ExploreTintedCards.kt` | ExploreView → View all – mood collection only |
 | ExportPlaylistSheet | `presentation/screens/PlaylistDetailScreen.kt` | PlaylistTransfer – PixelMusic iOS metadata JSON |
 | ExpressiveOfflineDialog | `presentation/components/ExpressiveOfflineState.kt` | Explore inline retry and offline list |
-| FetchLyricsDialog | `presentation/components/subcomps/FetchLyricsDialog.kt` | Missing |
+| FetchLyricsDialog | `presentation/components/subcomps/FetchLyricsDialog.kt` | LocalLyricsTools – supplied LRC. Optional online lookup in Content |
 | FileExplorerDialog | `presentation/components/FileExplorerBottomSheet.kt` | Files picker – explicit selection only |
 | GenerationProgressDialog | `presentation/screens/SmartMixScreen.kt` | PlaylistBuilder – local matching and optional English word embeddings, no generative service |
 | HomeOptionsBottomSheet | `presentation/components/HomeOptionsBottomSheet.kt` | HomeEditor – order and visibility |
@@ -219,7 +234,7 @@ An iOS entry identifies the closest implementation and its scope. Missing means 
 | PlaylistCreationTypeDialog | `presentation/components/PlaylistCreationDialogs.kt` | Library → Playlists → + menu |
 | PlaylistMultiSelectionBottomSheet | `presentation/components/PlaylistMultiSelectionBottomSheet.kt` | CollectionSelection – combine, play or queue multiple collections |
 | PoolUrlSimpleDialog | `presentation/screens/lossless/LosslessSourcesSettings.kt` | Missing |
-| PrivacyPolicyDialog | `presentation/screens/AboutScreen.kt` | Missing |
+| PrivacyPolicyDialog | `presentation/screens/AboutScreen.kt` | About → Data and privacy – local data summary |
 | ProviderOrderBottomSheet | `presentation/screens/lossless/LosslessSourcesSettings.kt` | Missing |
 | QueueBottomSheet | `presentation/components/QueueBottomSheet.kt` | QueueSheetView |
 | RenamePlaylistDialog | `presentation/screens/PlaylistDetailScreen.kt` | PlaylistEditor and LibraryPicker – select and order songs |

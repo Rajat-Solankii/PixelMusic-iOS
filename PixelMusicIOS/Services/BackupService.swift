@@ -21,7 +21,7 @@ enum BackupService {
     static let currentSchemaVersion = 1
 
     @MainActor
-    static func exportBackupFile(from store: LocalStore, selection: BackupSelection = BackupSelection()) -> URL? {
+    static func exportBackupFile(from store: LocalStore, selection: BackupSelection = BackupSelection()) async -> URL? {
         var preferences = store.preferences
         preferences.recentSearches = []
         preferences.listenBrainzUsername = ""
@@ -44,10 +44,16 @@ enum BackupService {
             preferences: preferences
         )
 
+        return await Task.detached(priority: .utility) {
+            writeBackup(manifest.including(selection))
+        }.value
+    }
+
+    private static func writeBackup(_ manifest: PixelMusicBackupManifest) -> URL? {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         encoder.dateEncodingStrategy = .iso8601
-        guard let data = try? encoder.encode(manifest.including(selection)) else { return nil }
+        guard let data = try? encoder.encode(manifest) else { return nil }
 
         let df = DateFormatter()
         df.dateFormat = "yyyy-MM-dd_HHmm"
@@ -74,13 +80,15 @@ enum BackupService {
     }
 
     @MainActor
-    static func restoreBackup(from url: URL, into store: LocalStore, replaceExisting: Bool, selection: BackupSelection = BackupSelection()) -> Result<String, Error> {
+    static func restoreBackup(from url: URL, into store: LocalStore, replaceExisting: Bool, selection: BackupSelection = BackupSelection()) async -> Result<String, Error> {
         let accessed = url.startAccessingSecurityScopedResource()
         defer { if accessed { url.stopAccessingSecurityScopedResource() } }
 
         do {
-            let data = try Data(contentsOf: url)
-            guard let manifest = decodeBackup(from: data)?.including(selection) else {
+            let decoded = try await Task.detached(priority: .utility) {
+                try decodeBackup(from: Data(contentsOf: url))?.including(selection)
+            }.value
+            guard let manifest = decoded else {
                 return .failure(NSError(domain: "Backup", code: 422, userInfo: [NSLocalizedDescriptionKey: "Invalid PixelMusic backup file."]))
             }
             if replaceExisting {

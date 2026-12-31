@@ -634,6 +634,11 @@ final class AudioPlayerEngine: ObservableObject {
 
     private func loadLyrics(for track: Track) {
         lyricsTask?.cancel()
+        if track.source == .local && !UserDefaults.standard.bool(forKey: "lookupLocalLyrics") {
+            isLoadingLyrics = false
+            currentLyrics = nil
+            return
+        }
         isLoadingLyrics = true
         lyricsTask = Task { [weak self] in
             let result = await LyricsService.fetchLyrics(
