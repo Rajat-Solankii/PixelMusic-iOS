@@ -37,6 +37,9 @@ targets:
         CODE_SIGNING_REQUIRED: NO
         SUPPORTS_MACCATALYST: NO
         SWIFT_EMIT_LOC_STRINGS: NO
+    dependencies:
+      - target: PixelShortcuts
+        embed: true
     scheme:
       testTargets:
         - PixelMusicIOSTests
@@ -56,3 +59,21 @@ targets:
         CODE_SIGNING_REQUIRED: NO
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/PixelMusicIOS.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PixelMusicIOS"
         BUNDLE_LOADER: "$(TEST_HOST)"
+  PixelShortcuts:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: PixelShortcuts
+    info:
+      path: PixelShortcuts/Info.plist
+      properties:
+        CFBundleDisplayName: PixelMusic Shortcuts
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.unshoo.pixelmusic.ios.shortcuts
+        SKIP_INSTALL: YES
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO

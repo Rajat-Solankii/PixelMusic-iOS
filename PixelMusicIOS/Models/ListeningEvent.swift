@@ -199,6 +199,7 @@ struct UserPreferences: Codable, Equatable {
 }
 
 enum DeepLinkDestination: Equatable {
+    case tab(AppTab)
     case wrapped
     case listen(id: String)
 }
@@ -211,6 +212,7 @@ enum DeepLinkParser {
         let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
 
         if scheme == "pixelmusic" {
+            if trimmedPath.isEmpty, let tab = AppTab(rawValue: host) { return .tab(tab) }
             if host == "wrapped" || trimmedPath == "wrapped" {
                 return .wrapped
             }

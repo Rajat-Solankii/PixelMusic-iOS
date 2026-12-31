@@ -16,6 +16,7 @@ enum PreferencePage: String, Identifiable, CaseIterable {
     case artist = "Artist settings", experimental = "Experimental", home = "Customize Home"
     case palette = "Palette", bar = "Navigation bar", radius = "Corner radius", blur = "Blur settings"
     case layout = "Player layout", sound = "Equalizer", transition = "Edit transition", downloads = "Downloads"
+    case widgets = "Widget Studio"
     case licenses = "Licenses", setup = "Setup", content = "Content", developer = "Diagnostics"
     var id: String { rawValue }
     var icon: String {
@@ -43,7 +44,7 @@ struct SettingsView: View {
     @State private var search = ""
     private let groups: [(String, [PreferencePage])] = [
         ("Music", [.account, .library, .content, .storage, .backup]),
-        ("Personalize", [.appearance, .home, .now, .behavior]),
+        ("Personalize", [.appearance, .home, .now, .behavior, .widgets]),
         ("Audio", [.playback, .sound, .device]),
         ("App", [.experimental, .developer, .setup, .about])
     ]
@@ -86,6 +87,7 @@ struct PreferenceDetail: View {
     var body: some View {
         Group {
             switch page {
+            case .widgets: WidgetStudioPage()
             case .home: HomeEditor()
             case .backup: LibraryTools()
             case .sound: SoundEditor()
@@ -239,6 +241,7 @@ struct PreferenceDetail: View {
                     Text(showEgg ? "Made for music lovers" : "PixelMusic").font(.title.bold())
                 }.frame(maxWidth: .infinity).padding()
             }
+            .fullScreenCover(isPresented: $showEgg) { PulseGame() }
             LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
             Link("PixelMusic website", destination: URL(string: "https://www.pixelmusic.me")!)
             link(.licenses); link(.device)

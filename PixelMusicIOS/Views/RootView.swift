@@ -137,6 +137,13 @@ struct RootView: View {
 
     private func handleDeepLink(_ link: DeepLinkDestination) {
         switch link {
+        case .tab(let tab):
+            player.isPlayerExpanded = false
+            showStats = false
+            showSettings = false
+            showWhatsNew = false
+            showWrapped = false
+            selectedTab = tab
         case .wrapped:
             player.isPlayerExpanded = false
             showWrapped = true
