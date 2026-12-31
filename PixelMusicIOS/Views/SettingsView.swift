@@ -1,122 +1,72 @@
 import SwiftUI
+import Security
 
-struct SettingsView: View {
-    @Binding var showWrapped: Bool
-    @EnvironmentObject private var store: LocalStore
-    @Environment(\.pixelScheme) private var scheme
-    @Environment(\.dismiss) private var dismiss
-
-    @State private var downloadsBytes: Int64 = 0
-    @State private var localBytes: Int64 = 0
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section("Personalize") {
-                    NavigationLink("Customize Home") { HomeEditor() }
-                    NavigationLink("Equalizer and transitions") { SoundEditor() }
-                    NavigationLink("Library backup and duplicates") { LibraryTools() }
-                }
-                Section("Appearance") {
-                    Picker("Theme", selection: binding(\.themeMode)) {
-                        ForEach(AppThemeMode.allCases) { mode in
-                            Text(mode.label).tag(mode)
-                        }
-                    }
-                    Picker("Palette", selection: binding(\.palette)) {
-                        ForEach(AppPalette.allCases) { palette in
-                            Text(palette.label).tag(palette)
-                        }
-                    }
-                    Toggle("Frosted Glass Blur", isOn: binding(\.frostedGlassEnabled))
-                }
-
-                Section("Navigation Bar") {
-                    Picker("NavBar Style", selection: binding(\.navBarStyle)) {
-                        ForEach(NavBarStyle.allCases) { style in
-                            Text(style.label).tag(style)
-                        }
-                    }
-                    Toggle("Compact Mode", isOn: binding(\.navBarCompactMode))
-                    if store.preferences.navBarStyle == .expressivePill {
-                        Toggle("Collapse on Scroll", isOn: binding(\.navBarCollapseOnScroll))
-                        Toggle("Always Collapsed", isOn: binding(\.navBarAlwaysCollapsed))
-                    }
-                }
-
-                Section("Now Playing") {
-                    Picker("Player Layout", selection: binding(\.playerLayout)) {
-                        ForEach(PlayerLayoutStyle.allCases) { style in
-                            Text(style.label).tag(style)
-                        }
-                    }
-                }
-
-                Section("Audio & Streaming") {
-                    Picker("Streaming Quality", selection: binding(\.streamingQuality)) {
-                        ForEach(StreamingQuality.allCases) { q in
-                            Text(q.displayName).tag(q)
-                        }
-                    }
-                    Toggle("Auto-Queue Similar Tracks", isOn: binding(\.autoQueueEnabled))
-                }
-
-                Section("Storage") {
-                    LabeledContent("Imported local music", value: formatBytes(localBytes))
-                    LabeledContent("Offline downloads", value: formatBytes(downloadsBytes))
-                    Button("Clear offline downloads", role: .destructive) {
-                        store.clearDownloads()
-                        refreshSizes()
-                    }
-                }
-
-                Section("Recap") {
-                    Button {
-                        dismiss()
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                            showWrapped = true
-                        }
-                    } label: {
-                        Label("Open PixelWrapped", systemImage: "sparkles")
-                    }
-                }
-
-                Section("About") {
-                    LabeledContent("App", value: "PixelMusic iOS")
-                    LabeledContent("Version", value: "1.0.0")
-                    if let url = URL(string: "https://www.pixelmusic.me") {
-                        Link("pixelmusic.me", destination: url)
-                    }
-                }
-            }
-            .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
-            .onAppear(perform: refreshSizes)
+enum ListenBrainzCredential {
+    private static var query: [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword,
+         kSecAttrService as String: "com.unshoo.pixelmusic.ios.listenbrainz",
+         kSecAttrAccount as String: "listenbrainz"]
+    }
+    static func save(_ token: String) -> Bool {
+        let attributes: [String: Any] = [kSecValueData as String: Data(token.utf8),
+                                       kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+        let result = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        if result == errSecItemNotFound {
+            return SecItemAdd(query.merging(attributes) { _, new in new } as CFDictionary, nil) == errSecSuccess
         }
+        return result == errSecSuccess
     }
+    static func read() -> String {
+        var request = query
+        request[kSecReturnData as String] = true
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess, let data = result as? Data else { return "" }
+        return String(decoding: data, as: UTF8.self)
+    }
+    static func clear() -> Bool {
+        let result = SecItemDelete(query as CFDictionary)
+        return result == errSecSuccess || result == errSecItemNotFound
+    }
+}
 
-    private func binding<T>(_ keyPath: WritableKeyPath<UserPreferences, T>) -> Binding<T> {
-        Binding(
-            get: { store.preferences[keyPath: keyPath] },
-            set: { newValue in
-                store.updatePreferences { $0[keyPath: keyPath] = newValue }
+struct AccountPage: View {
+    @EnvironmentObject private var store: LocalStore
+    @State private var token = ""
+    @State private var waiting = false
+    @State private var error = ""
+    var body: some View {
+        Form {
+            Section {
+                if store.preferences.listenBrainzUsername.isEmpty {
+                    SecureField("ListenBrainz user token", text: $token).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    Button("Connect ListenBrainz") {
+                        let value = token.trimmingCharacters(in: .whitespacesAndNewlines)
+                        waiting = true
+                        error = ""
+                        Task {
+                            defer { waiting = false }
+                            switch await ListenBrainzService.validateToken(value) {
+                            case .success(let user):
+                                guard ListenBrainzCredential.save(value) else { error = "Could not save the token in Keychain."; return }
+                                store.updatePreferences { $0.listenBrainzUsername = user; $0.scrobbleEnabled = false }
+                                token = ""
+                            case .failure(let reason): error = reason.localizedDescription
+                            }
+                        }
+                    }.disabled(waiting || token.isEmpty)
+                    if waiting { ProgressView() }
+                } else {
+                    LabeledContent("ListenBrainz", value: store.preferences.listenBrainzUsername)
+                    Toggle("Share listening activity", isOn: store.setting(\.scrobbleEnabled))
+                    Button("Disconnect", role: .destructive) {
+                        guard ListenBrainzCredential.clear() else { error = "Could not remove the token."; return }
+                        store.updatePreferences { $0.listenBrainzUsername = ""; $0.listenBrainzToken = ""; $0.scrobbleEnabled = false }
+                    }
+                }
+                if !error.isEmpty { Text(error).foregroundStyle(.secondary) }
+            } header: { Text("ListenBrainz") } footer: {
+                Text("Sharing sends the song, artist, album and listening time to ListenBrainz. Connecting alone leaves sharing off.")
             }
-        )
-    }
-
-    private func refreshSizes() {
-        downloadsBytes = LocalDirectories.folderSizeBytes(.downloads)
-        localBytes = LocalDirectories.folderSizeBytes(.music)
-    }
-
-    private func formatBytes(_ bytes: Int64) -> String {
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        return formatter.string(fromByteCount: bytes)
+        }
     }
 }

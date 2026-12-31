@@ -8,6 +8,7 @@ struct PlayerSheetView: View {
     @Environment(\.pixelScheme) private var scheme
     @Environment(\.dismiss) private var dismiss
 
+    @AppStorage("playerBlur") private var playerBlur = 56.0
     @State private var isScrubbing = false
     @State private var scrubValue: Double = 0
     @State private var showLyrics = false
@@ -79,7 +80,7 @@ struct PlayerSheetView: View {
             if let artURL = player.currentTrack?.resolvedArtworkURL() {
                 ArtworkView(url: artURL, cornerRadius: 0)
                     .ignoresSafeArea()
-                    .blur(radius: 56)
+                    .blur(radius: playerBlur)
                     .scaleEffect(1.25)
                     .opacity(scheme.isDark ? 0.62 : 0.24)
             }

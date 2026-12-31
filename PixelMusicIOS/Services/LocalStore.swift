@@ -108,6 +108,23 @@ final class LocalStore: ObservableObject {
     }
 
     var artistGroups: [ArtistGroup] {
+        let prefs = UserDefaults.standard
+        if prefs.bool(forKey: "splitArtists") {
+            var artists: [String: [Track]] = [:]
+            var labels: [String: String] = [:]
+            for track in libraryTracks {
+                let names = ArtistRules.names(track.displayArtist, punctuation: prefs.string(forKey: "punctuation") ?? ",;&",
+                    words: prefs.string(forKey: "artistWords") ?? "feat.\nft.", excluded: prefs.string(forKey: "ignoredArtists") ?? "")
+                for name in names {
+                    labels[name.lowercased()] = name
+                    artists[name.lowercased(), default: []].append(track)
+                }
+            }
+            return artists.keys.sorted().map { key in
+                let songs = artists[key] ?? []
+                return ArtistGroup(name: labels[key] ?? key, artworkURL: songs.first?.resolvedArtworkURL(), tracks: songs)
+            }
+        }
         let grouped = Dictionary(grouping: libraryTracks) { $0.displayArtist.lowercased() }
         return grouped.values.compactMap { tracks -> ArtistGroup? in
             guard let first = tracks.first else { return nil }

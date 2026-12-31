@@ -656,8 +656,9 @@ final class AudioPlayerEngine: ObservableObject {
     }
 
     private func submitNowPlayingIfConfigured(track: Track) {
-        let token = store.preferences.listenBrainzToken
-        guard store.preferences.scrobbleEnabled, !token.isEmpty else { return }
+        guard store.preferences.scrobbleEnabled, !store.preferences.listenBrainzUsername.isEmpty else { return }
+        let token = ListenBrainzCredential.read()
+        guard !token.isEmpty else { return }
         Task {
             await ListenBrainzService.submitPlayingNow(token: token, track: track)
         }
@@ -666,12 +667,13 @@ final class AudioPlayerEngine: ObservableObject {
     private func maybeScrobbleCurrent() {
         guard !scrobbledCurrentTrack,
               store.preferences.scrobbleEnabled,
-              !store.preferences.listenBrainzToken.isEmpty,
+              !store.preferences.listenBrainzUsername.isEmpty,
               let track = currentTrack else { return }
         let threshold = min(max(duration * 0.5, 30), 240)
         if currentTime >= threshold {
             scrobbledCurrentTrack = true
-            let token = store.preferences.listenBrainzToken
+            let token = ListenBrainzCredential.read()
+            guard !token.isEmpty else { return }
             Task {
                 await ListenBrainzService.submitListen(token: token, track: track, listenedAt: Date())
             }

@@ -7,6 +7,8 @@ struct RootView: View {
     @EnvironmentObject private var player: AudioPlayerEngine
     @Environment(\.colorScheme) private var systemColorScheme
 
+    @AppStorage("setupFinished") private var setupFinished = false
+    @State private var setup = false
     @State private var selectedTab: AppTab = .home
     @State private var isCollapsedByScroll = false
     @State private var scrollAccumulator: CGFloat = 0
@@ -69,6 +71,13 @@ struct RootView: View {
             PlayerSheetView()
                 .environment(\.pixelScheme, scheme)
         }
+        .sheet(isPresented: $setup) {
+            NavigationStack { SetupFlow() }.interactiveDismissDisabled()
+        }
+        .onAppear {
+            if !setupFinished && store.libraryTracks.isEmpty && pendingDeepLink == nil { setup = true }
+            else { setupFinished = true }
+        }
         .sheet(isPresented: $showWhatsNew) {
             WhatsNewSheetView()
                 .environment(\.pixelScheme, scheme)
@@ -99,6 +108,7 @@ struct RootView: View {
         }
         .onChange(of: pendingDeepLink) { link in
             guard let link else { return }
+            setup = false
             pendingDeepLink = nil
             handleDeepLink(link)
         }

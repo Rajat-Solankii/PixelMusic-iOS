@@ -94,3 +94,26 @@ final class LibraryRegressionTests: XCTestCase {
         XCTAssertNil(LocalDirectories.fileURL(in: .music, fileName: "../state.json"))
     }
 }
+
+final class ScreenDataTests: XCTestCase {
+    func testAlbumRankingsKeepArtistsSeparate() {
+        let history = ["A", "B", "A"].map {
+            ListeningEvent(trackId: $0, title: "Test", artist: $0, album: "Live", artworkURL: nil, listenedSeconds: 60)
+        }
+        let groups = ListeningGroup.rank(history, by: .albums)
+        XCTAssertEqual(groups.map(\.minutes), [2, 1])
+        XCTAssertEqual(groups.first?.subtitle, "A")
+        let library = [Track(id: "A", title: "Test", artist: "A", source: .local)]
+        XCTAssertEqual(ListeningGroup.tracks(history, from: library), library)
+    }
+
+    func testArtistSplitting() {
+        XCTAssertEqual(ArtistRules.names("Alex, Alex feat. Sam & Lee", punctuation: ",&", words: "feat.", excluded: "lee"), ["Alex", "Sam"])
+    }
+
+    func testShowSequenceSurvivesMissingFiles() {
+        let show = LocalShow(name: "My show", category: "Talk", episodes: ["2", "3", "1"])
+        let files = ["1", "2"].map { Track(id: $0, title: $0, artist: "Test", source: .local) }
+        XCTAssertEqual(show.tracks(in: files).map(\.id), ["2", "1"])
+    }
+}

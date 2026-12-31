@@ -9,13 +9,15 @@ struct TrackRowView: View {
     @EnvironmentObject private var store: LocalStore
     @EnvironmentObject private var player: AudioPlayerEngine
     @Environment(\.pixelScheme) private var scheme
+    @AppStorage("compactRows") private var compact = false
+    @AppStorage("autoExpand") private var autoExpand = false
     @State private var info = false
     @State private var showPlaylistPicker = false
 
     var body: some View {
         HStack(spacing: 12) {
             ArtworkView(url: track.resolvedArtworkURL(), cornerRadius: 12)
-                .frame(width: 48, height: 48)
+                .frame(width: compact ? 36 : 48, height: compact ? 36 : 48)
                 .overlay(
                     Group {
                         if isCurrent {
@@ -111,13 +113,14 @@ struct TrackRowView: View {
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.vertical, compact ? 4 : 8)
         .background(isCurrent ? scheme.primaryContainer.opacity(0.45) : scheme.surfaceContainerLow)
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .onTapGesture {
             Haptics.tick()
             onTap()
+            if autoExpand { player.isPlayerExpanded = true }
         }
         .sheet(isPresented: $info) { SongInspector(song: track) }
         .sheet(isPresented: $showPlaylistPicker) {

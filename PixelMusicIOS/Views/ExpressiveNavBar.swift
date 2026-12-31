@@ -106,7 +106,7 @@ struct BottomChromeView: View {
                         enabled: prefs.frostedGlassEnabled
                     )
                 )
-                .clipShape(Capsule())
+                .clipShape(RoundedRectangle(cornerRadius: prefs.navBarCornerRadius, style: .continuous))
             }
 
             // Disconnected Search rounded-square FAB
@@ -159,7 +159,7 @@ struct BottomChromeView: View {
                 enabled: prefs.frostedGlassEnabled
             )
         )
-        .clipShape(Capsule())
+        .clipShape(RoundedRectangle(cornerRadius: prefs.navBarCornerRadius, style: .continuous))
     }
 
     private var fullWidthBar: some View {

@@ -5,6 +5,7 @@ struct SearchView: View {
     @EnvironmentObject private var player: AudioPlayerEngine
     @Environment(\.pixelScheme) private var scheme
 
+    @AppStorage("explicitFilter") private var hideExplicit = false
     @State private var query = ""
     @State private var onlineResults: [Track] = []
     @State private var isSearching = false
@@ -13,7 +14,7 @@ struct SearchView: View {
     private var localMatches: [Track] {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return [] }
-        return store.libraryTracks.filter {
+        return store.libraryTracks.filter { !hideExplicit || !$0.explicit }.filter {
             $0.title.localizedCaseInsensitiveContains(q) ||
             $0.displayArtist.localizedCaseInsensitiveContains(q) ||
             $0.displayAlbum.localizedCaseInsensitiveContains(q)
@@ -162,7 +163,7 @@ struct SearchView: View {
             isSearching = true
             let results = (try? await SaavnService.searchSongs(query: trimmed, limit: 22)) ?? []
             if Task.isCancelled { return }
-            onlineResults = results
+            onlineResults = results.filter { !hideExplicit || !$0.explicit }
             isSearching = false
         }
     }

@@ -10,6 +10,9 @@ struct ExploreView: View {
     @State private var selectedMood = "Trending"
     @State private var moodTracks: [Track] = []
     @State private var spotlightTracks: [Track] = []
+    @AppStorage("enableMixer") private var mixerEnabled = false
+    @State private var showMixer = false
+    @State private var podcasts = false
     @State private var openFeed = false
     @State private var isLoading = false
     @State private var lastScrollY: CGFloat = 0
@@ -21,6 +24,14 @@ struct ExploreView: View {
                     .font(.system(size: 32, weight: .bold, design: .rounded))
                     .foregroundColor(scheme.onSurface)
 
+                HStack {
+                    Button { podcasts = true } label: { Label("Podcasts", systemImage: "mic.fill") }
+                        .sheet(isPresented: $podcasts) { PodcastHomePage() }
+                    if mixerEnabled {
+                        Button { showMixer = true } label: { Label("DJ Space", systemImage: "dial.medium") }
+                            .sheet(isPresented: $showMixer) { DeckMixer() }
+                    }
+                }.buttonStyle(.bordered)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(moods, id: \.self) { mood in
