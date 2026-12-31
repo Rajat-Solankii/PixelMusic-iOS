@@ -12,6 +12,7 @@ struct HomeView: View {
     @Environment(\.pixelScheme) private var scheme
 
     @State private var trendingTracks: [Track] = []
+    @State private var browse = false
     @State private var isLoadingFeed = false
     @State private var lastScrollY: CGFloat = 0
 
@@ -29,6 +30,11 @@ struct HomeView: View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 24) {
                 header
+                Button { browse = true } label: {
+                    Label("Your music and mixes", systemImage: "rectangle.stack.fill")
+                        .font(.headline).padding(.horizontal, 16).padding(.vertical, 10)
+                        .background(scheme.primaryContainer, in: Capsule()).foregroundColor(scheme.onPrimaryContainer)
+                }.sheet(isPresented: $browse) { HomeCollections(picks: trendingTracks) }
                 ForEach(store.preferences.homeSectionOrder) { section in
                     if !store.preferences.hiddenHomeSections.contains(section) {
                         switch section {

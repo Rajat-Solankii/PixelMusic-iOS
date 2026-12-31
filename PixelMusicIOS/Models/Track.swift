@@ -354,6 +354,8 @@ enum LibraryCategory: String, CaseIterable, Identifiable {
     case artists
     case playlists
     case favorites
+    case offline
+    case folders
 
     var id: String { rawValue }
 
@@ -364,6 +366,8 @@ enum LibraryCategory: String, CaseIterable, Identifiable {
         case .artists: return "ARTISTS"
         case .playlists: return "PLAYLISTS"
         case .favorites: return "LIKED"
+        case .offline: return "OFFLINE"
+        case .folders: return "FOLDERS"
         }
     }
 }

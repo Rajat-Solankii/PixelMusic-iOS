@@ -10,6 +10,7 @@ struct ExploreView: View {
     @State private var selectedMood = "Trending"
     @State private var moodTracks: [Track] = []
     @State private var spotlightTracks: [Track] = []
+    @State private var openFeed = false
     @State private var isLoading = false
     @State private var lastScrollY: CGFloat = 0
 
@@ -75,7 +76,13 @@ struct ExploreView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 12) {
-                    SectionHeaderView(title: selectedMood, subtitle: "Curated online mix")
+                    SectionHeaderView(title: selectedMood, subtitle: "Curated online mix", actionTitle: "View all", action: { openFeed = true })
+                        .sheet(isPresented: $openFeed) {
+                            NavigationStack {
+                                CollectionPage(title: selectedMood, tracks: moodTracks)
+                                    .toolbar { Button("Done") { openFeed = false } }
+                            }
+                        }
                     if isLoading && moodTracks.isEmpty {
                         ProgressView()
                             .frame(maxWidth: .infinity)

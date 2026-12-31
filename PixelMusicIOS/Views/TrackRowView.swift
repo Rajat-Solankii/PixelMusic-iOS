@@ -9,6 +9,7 @@ struct TrackRowView: View {
     @EnvironmentObject private var store: LocalStore
     @EnvironmentObject private var player: AudioPlayerEngine
     @Environment(\.pixelScheme) private var scheme
+    @State private var info = false
     @State private var showPlaylistPicker = false
 
     var body: some View {
@@ -54,6 +55,7 @@ struct TrackRowView: View {
             }
 
             Menu {
+                Button { info = true } label: { Label("Song information and sharing", systemImage: "info.circle") }
                 Button {
                     player.playNext(track)
                     Haptics.tick()
@@ -117,6 +119,7 @@ struct TrackRowView: View {
             Haptics.tick()
             onTap()
         }
+        .sheet(isPresented: $info) { SongInspector(song: track) }
         .sheet(isPresented: $showPlaylistPicker) {
             AddToPlaylistSheet(track: track)
         }

@@ -13,6 +13,9 @@ struct StatsSheetView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
+                    NavigationLink { ListeningInsights() } label: {
+                        Label("Listening insights and rankings", systemImage: "chart.bar.xaxis").font(.headline)
+                    }
                     // Quick recap banner
                     Button {
                         dismiss()

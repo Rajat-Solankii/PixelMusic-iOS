@@ -204,6 +204,15 @@ final class LocalStore: ObservableObject {
         scheduleSave()
     }
 
+    func updatePlaylist(id: UUID, name: String, tracks: [String]) {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty, let index = playlists.firstIndex(where: { $0.id == id }) else { return }
+        playlists[index].name = clean
+        var seen = Set<String>()
+        playlists[index].trackIds = tracks.filter { seen.insert($0).inserted }
+        scheduleSave()
+    }
+
     func deletePlaylist(_ playlist: Playlist) {
         playlists.removeAll { $0.id == playlist.id }
         scheduleSave()

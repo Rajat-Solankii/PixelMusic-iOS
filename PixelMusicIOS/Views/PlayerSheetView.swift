@@ -11,6 +11,7 @@ struct PlayerSheetView: View {
     @State private var isScrubbing = false
     @State private var scrubValue: Double = 0
     @State private var showLyrics = false
+    @State private var info = false
     @State private var showFormat = false
     @State private var showQueue = false
     @State private var showSleepTimer = false
@@ -45,6 +46,7 @@ struct PlayerSheetView: View {
                 .padding(.bottom, 22)
             }
         }
+        .sheet(isPresented: $info) { if let song = player.currentTrack { SongInspector(song: song) } }
         .sheet(isPresented: $showFormat) {
             NavigationStack { SoundEditor() }
         }
@@ -189,6 +191,7 @@ struct PlayerSheetView: View {
             .buttonStyle(RoundedPillPressStyle())
 
             Menu {
+                Button { info = true } label: { Label("Song information and sharing", systemImage: "info.circle") }
                 Button { showFormat = true } label: {
                     Label("Stream info and equalizer", systemImage: "slider.horizontal.3")
                 }
@@ -433,6 +436,9 @@ struct LyricsPanelView: View {
 }
 
 struct QueueSheetView: View {
+    @EnvironmentObject private var queueStore: LocalStore
+    @State private var saving = false
+    @State private var playlistName = ""
     @EnvironmentObject private var player: AudioPlayerEngine
     @Environment(\.pixelScheme) private var scheme
     @Environment(\.dismiss) private var dismiss
@@ -477,6 +483,22 @@ struct QueueSheetView: View {
             }
             .listStyle(.insetGrouped)
             .navigationTitle("Next up")
+            .toolbar {
+                ToolbarItem(placement: .bottomBar) {
+                    Button("Save queue as playlist") { saving = true }.disabled(player.queue.isEmpty)
+                }
+            }
+            .alert("Save queue", isPresented: $saving) {
+                TextField("Playlist name", text: $playlistName)
+                Button("Save") {
+                    var seen = Set<String>()
+                    let tracks = player.queue.filter { seen.insert($0.id).inserted }
+                    queueStore.upsertTracks(tracks)
+                    queueStore.createPlaylist(name: playlistName, initialTrackIds: tracks.map(\.id))
+                    playlistName = ""
+                }.disabled(playlistName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                Button("Cancel", role: .cancel) {}
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

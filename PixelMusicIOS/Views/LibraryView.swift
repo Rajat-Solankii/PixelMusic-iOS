@@ -9,6 +9,7 @@ struct LibraryView: View {
     @EnvironmentObject private var player: AudioPlayerEngine
     @Environment(\.pixelScheme) private var scheme
 
+    @AppStorage("songOrder") private var order = "Added"
     @State private var category: LibraryCategory = .songs
     @State private var sourceFilter: LibrarySourceFilter = .all
     @State private var showFileImporter = false
@@ -17,6 +18,15 @@ struct LibraryView: View {
     @State private var lastScrollY: CGFloat = 0
 
     private var filteredSongs: [Track] {
+        switch order {
+        case "Title": return sourceSongs.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        case "Artist": return sourceSongs.sorted { $0.displayArtist.localizedStandardCompare($1.displayArtist) == .orderedAscending }
+        case "Duration": return sourceSongs.sorted { $0.durationSeconds > $1.durationSeconds }
+        default: return sourceSongs
+        }
+    }
+
+    private var sourceSongs: [Track] {
         switch sourceFilter {
         case .all: return store.libraryTracks
         case .online: return store.libraryTracks.filter { $0.source == .online }
@@ -161,7 +171,8 @@ struct LibraryView: View {
         HStack(spacing: 8) {
             Button {
                 Haptics.tick()
-                let list = category == .favorites ? store.favoriteTracks : filteredSongs
+                let list = category == .favorites ? store.favoriteTracks :
+                    (category == .offline || category == .folders ? store.libraryTracks.filter(\.isDownloadedOrLocal) : filteredSongs)
                 let shuffled = list.shuffled()
                 if let first = shuffled.first {
                     player.play(track: first, in: shuffled)
@@ -180,6 +191,11 @@ struct LibraryView: View {
             Spacer()
 
             if category == .songs {
+                Menu {
+                    Picker("Sort by", selection: $order) {
+                        ForEach(["Added", "Title", "Artist", "Duration"], id: \.self) { Text($0) }
+                    }
+                } label: { Image(systemName: "arrow.up.arrow.down").padding(8) }.accessibilityLabel("Sort songs")
                 Button {
                     Haptics.tick()
                     sourceFilter = sourceFilter.next
@@ -216,6 +232,18 @@ struct LibraryView: View {
     @ViewBuilder
     private var contentBody: some View {
         switch category {
+        case .offline:
+            let offline = store.libraryTracks.filter(\.isDownloadedOrLocal)
+            if offline.isEmpty { Text("Import audio from Files to listen offline.") }
+            SongRows(tracks: offline)
+        case .folders:
+            ForEach(TrackSource.allCases) { source in
+                let items = store.libraryTracks.filter { $0.source == source && $0.isDownloadedOrLocal }
+                let label = source == .local ? "Imported music" : "Downloads"
+                NavigationLink { CollectionPage(title: label, tracks: items) } label: {
+                    Label("\(label) (\(items.count))", systemImage: "folder.fill").padding()
+                }
+            }
         case .songs:
             if filteredSongs.isEmpty {
                 emptyState(
@@ -276,7 +304,7 @@ struct LibraryView: View {
                 VStack(spacing: 6) {
                     ForEach(artists) { artist in
                         NavigationLink {
-                            TrackCollectionDetailView(title: artist.name, subtitle: "\(artist.tracks.count) songs", artworkURL: artist.artworkURL, tracks: artist.tracks)
+                            ArtistPage(artist: artist)
                         } label: {
                             HStack(spacing: 12) {
                                 ArtworkView(url: artist.artworkURL, cornerRadius: 24, placeholderIcon: "person.fill")
@@ -318,6 +346,7 @@ struct LibraryView: View {
                                 subtitle: "\(items.count) songs",
                                 artworkURL: items.first?.resolvedArtworkURL(),
                                 tracks: items,
+                                playlistID: playlist.id,
                                 onDeletePlaylist: { store.deletePlaylist(playlist) }
                             )
                         } label: {
@@ -394,6 +423,10 @@ struct TrackCollectionDetailView: View {
     let subtitle: String
     let artworkURL: URL?
     let tracks: [Track]
+    @EnvironmentObject private var store: LocalStore
+    private var currentPlaylist: Playlist? { store.playlists.first { $0.id == playlistID } }
+    private var currentSongs: [Track] { currentPlaylist.map { store.tracks(for: $0) } ?? tracks }
+    var playlistID: UUID? = nil
     var onDeletePlaylist: (() -> Void)? = nil
 
     @EnvironmentObject private var player: AudioPlayerEngine
@@ -401,6 +434,9 @@ struct TrackCollectionDetailView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
+        let tracks = currentSongs
+        let title = currentPlaylist?.name ?? self.title
+        let subtitle = currentPlaylist == nil ? self.subtitle : "\(tracks.count) songs"
         ScrollView {
             VStack(spacing: 16) {
                 ArtworkView(url: artworkURL, cornerRadius: 24)
@@ -460,9 +496,15 @@ struct TrackCollectionDetailView: View {
             .padding(16)
         }
         .background(scheme.background.ignoresSafeArea())
+        .toolbar(.visible, for: .navigationBar)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            if let playlistID {
+                ToolbarItem(placement: .primaryAction) {
+                    NavigationLink("Edit") { PlaylistEditor(id: playlistID) }
+                }
+            }
             if let onDeletePlaylist {
                 ToolbarItem(placement: .destructiveAction) {
                     Button(role: .destructive) {
