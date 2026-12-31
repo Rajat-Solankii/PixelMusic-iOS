@@ -96,7 +96,7 @@ struct SoundEditor: View {
                 }
             } footer: { Text("Equalization applies to imported and downloaded audio.") }
             Section("Track changes") {
-                Text("Crossfade · \(Int(store.preferences.crossfadeSeconds)) s")
+                Text("Crossfade Â· \(Int(store.preferences.crossfadeSeconds)) s")
                 Slider(value: Binding(get: { store.preferences.crossfadeSeconds }, set: { value in
                     store.updatePreferences { $0.crossfadeSeconds = value }
                 }), in: 0...10, step: 1)
