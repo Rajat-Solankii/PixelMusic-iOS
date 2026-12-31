@@ -30,3 +30,14 @@ final class ScreenPresentationTests: XCTestCase {
         XCTAssertTrue(selected.listeningEvents.isEmpty)
     }
 }
+
+final class PlaylistMatchingTests: XCTestCase {
+    func testExactMatchAndReason() {
+        let tracks = ["Snow", "Rain"].map { Track(id: $0, title: $0, artist: "Group", source: .local) }
+        let result = PlaylistMatch.find(prompt: "my rain songs", library: tracks, liked: [], useRelatedWords: false)
+        XCTAssertEqual(result.map(\.id), ["Rain"])
+        XCTAssertEqual(result.first?.reasons, ["Matched rain"])
+        let liked = PlaylistMatch.find(prompt: "liked", library: tracks, liked: ["Snow"], useRelatedWords: false)
+        XCTAssertEqual(liked.map(\.id), ["Snow"])
+    }
+}

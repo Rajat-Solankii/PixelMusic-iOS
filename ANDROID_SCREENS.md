@@ -73,7 +73,7 @@ An iOS entry identifies the closest implementation and its scope. Missing means 
 | now_playing | PreferenceDetail – iOS subset |
 | playback | PreferenceDetail – iOS subset |
 | behavior | PreferenceDetail – iOS subset |
-| ai | Missing |
+| ai | PlaylistBuilder – local matching and optional English word embeddings, no generative service |
 | backup_restore | LibraryTools – JSON metadata merge and export |
 | developer | PreferenceDetail – iOS subset |
 | storage | StoragePage – size, duplicates and cleanup |
@@ -165,8 +165,8 @@ An iOS entry identifies the closest implementation and its scope. Missing means 
 | Android component | Source | iOS implementation |
 |---|---|---|
 | AddonSettingsBottomSheet | `presentation/screens/addons/AddonsSettingsScreen.kt` | Missing |
-| AiPlaylistSheet | `presentation/components/AiPlaylistSheet.kt` | Missing |
-| AlbumMultiSelectionOptionSheet | `presentation/components/AlbumMultiSelectionOptionSheet.kt` | Missing |
+| AiPlaylistSheet | `presentation/components/AiPlaylistSheet.kt` | PlaylistBuilder – local matching and optional English word embeddings, no generative service |
+| AlbumMultiSelectionOptionSheet | `presentation/components/AlbumMultiSelectionOptionSheet.kt` | CollectionSelection – combine, play or queue multiple collections |
 | AllFilesAccessDialog | `presentation/components/AllFilesAccessDialog.kt` | Files picker – explicit selection only |
 | AnnouncementsInboxSheet | `presentation/components/AnnouncementsInboxSheet.kt` | WhatsNewSheetView – Team, recently added songs and default tab |
 | AppAnnouncementDialog | `presentation/components/AppAnnouncementDialog.kt` | WhatsNewSheetView – Team, recently added songs and default tab |
@@ -185,7 +185,7 @@ An iOS entry identifies the closest implementation and its scope. Missing means 
 | ChannelActionsBottomSheet | `presentation/telegram/dashboard/TelegramDashboardScreen.kt` | Missing |
 | CoverArtCropperDialog | `presentation/components/EditSongSheet.kt` | Missing |
 | CrashReportDialog | `presentation/components/CrashReportDialog.kt` | Missing |
-| CreateAiPlaylistDialog | `presentation/components/PlaylistCreationDialogs.kt` | Missing |
+| CreateAiPlaylistDialog | `presentation/components/PlaylistCreationDialogs.kt` | PlaylistBuilder – local matching and optional English word embeddings, no generative service |
 | CreatePlaylistDialog | `presentation/screens/CreatePlaylistScreen.kt` | LibraryView → Playlists → + |
 | CustomPresetsSheet | `presentation/components/CustomPresetsSheet.kt` | SoundEditor → PresetManager |
 | DonateOptionsDialog | `presentation/screens/AboutScreen.kt` | Missing |
@@ -196,7 +196,7 @@ An iOS entry identifies the closest implementation and its scope. Missing means 
 | ExpressiveOfflineDialog | `presentation/components/ExpressiveOfflineState.kt` | Explore inline retry and offline list |
 | FetchLyricsDialog | `presentation/components/subcomps/FetchLyricsDialog.kt` | Missing |
 | FileExplorerDialog | `presentation/components/FileExplorerBottomSheet.kt` | Files picker – explicit selection only |
-| GenerationProgressDialog | `presentation/screens/SmartMixScreen.kt` | Missing |
+| GenerationProgressDialog | `presentation/screens/SmartMixScreen.kt` | PlaylistBuilder – local matching and optional English word embeddings, no generative service |
 | HomeOptionsBottomSheet | `presentation/components/HomeOptionsBottomSheet.kt` | HomeEditor – order and visibility |
 | ImportFileSelectionDialog | `presentation/screens/SettingsCategoryScreen.kt` | LibraryTools – JSON backup picker |
 | ImportModuleSelectionDialog | `presentation/screens/SettingsCategoryScreen.kt` | LibraryTools → Choose backup and restore sections |
@@ -213,11 +213,11 @@ An iOS entry identifies the closest implementation and its scope. Missing means 
 | MultiSelectionBottomSheet | `presentation/components/MultiSelectionBottomSheet.kt` | PlaylistEditor and LibraryPicker – select and order songs |
 | NoInternetDialog | `presentation/components/NoInternetComponents.kt` | Explore inline retry and offline list |
 | PlayStoreAnnouncementDialog | `presentation/components/PlayStoreAnnouncementDialog.kt` | Android-specific flow omitted |
-| PlayerArtistPickerBottomSheet | `presentation/components/player/PlayerArtistPickerBottomSheet.kt` | Missing |
+| PlayerArtistPickerBottomSheet | `presentation/components/player/PlayerArtistPickerBottomSheet.kt` | ArtistPicker – library credits |
 | PlayerOptionsSheet | `presentation/components/player/PlayerOptionsSheet.kt` | PlayerSheetView – actions menu |
 | PlaylistBottomSheet | `presentation/components/PlaylistBottomSheet.kt` | AddToPlaylistSheet |
-| PlaylistCreationTypeDialog | `presentation/components/PlaylistCreationDialogs.kt` | Missing |
-| PlaylistMultiSelectionBottomSheet | `presentation/components/PlaylistMultiSelectionBottomSheet.kt` | Missing |
+| PlaylistCreationTypeDialog | `presentation/components/PlaylistCreationDialogs.kt` | Library → Playlists → + menu |
+| PlaylistMultiSelectionBottomSheet | `presentation/components/PlaylistMultiSelectionBottomSheet.kt` | CollectionSelection – combine, play or queue multiple collections |
 | PoolUrlSimpleDialog | `presentation/screens/lossless/LosslessSourcesSettings.kt` | Missing |
 | PrivacyPolicyDialog | `presentation/screens/AboutScreen.kt` | Missing |
 | ProviderOrderBottomSheet | `presentation/screens/lossless/LosslessSourcesSettings.kt` | Missing |
@@ -235,4 +235,4 @@ An iOS entry identifies the closest implementation and its scope. Missing means 
 | TelegramChannelSearchSheet | `presentation/telegram/channel/TelegramChannelSearchSheet.kt` | Missing |
 | TimerOptionsBottomSheet | `presentation/components/TimerOptionsBottomSheet.kt` | PlayerSheetView – sleep timer |
 | UpiPaymentDialog | `presentation/screens/AboutScreen.kt` | Missing |
-| WhyThisSongDialog | `presentation/components/WhyThisSongDialog.kt` | Missing |
+| WhyThisSongDialog | `presentation/components/WhyThisSongDialog.kt` | PlaylistBuilder – local matching and optional English word embeddings, no generative service |

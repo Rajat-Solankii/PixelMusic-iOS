@@ -13,8 +13,10 @@ struct LibraryView: View {
     @AppStorage("songOrder") private var order = "Added"
     @State private var category: LibraryCategory = .songs
     @State private var sourceFilter: LibrarySourceFilter = .all
+    @State private var selecting = false
     @State private var importing = false
     @State private var showFileImporter = false
+    @State private var builder = false
     @State private var showCreatePlaylist = false
     @State private var newPlaylistName = ""
     @State private var lastScrollY: CGFloat = 0
@@ -78,6 +80,7 @@ struct LibraryView: View {
                     }
                 }
             }
+            .sheet(isPresented: $builder) { PlaylistBuilder() }
             .alert("New Playlist", isPresented: $showCreatePlaylist) {
                 TextField("Playlist name", text: $newPlaylistName)
                 Button("Create") {
@@ -216,13 +219,18 @@ struct LibraryView: View {
                 .buttonStyle(RoundedPillPressStyle())
             }
 
+            if (category == .playlists && !store.playlists.isEmpty) || (category == .albums && !store.libraryTracks.isEmpty) {
+                Button { selecting = true } label: { Image(systemName: "checklist").padding(8) }
+                    .accessibilityLabel("Select multiple collections")
+                    .sheet(isPresented: $selecting) { CollectionSelection(albums: category == .albums) }
+            }
             if category == .playlists {
                 NavigationLink { PlaylistTransfer().toolbar(.visible, for: .navigationBar) } label: {
                     Image(systemName: "square.and.arrow.up.on.square").padding(8)
                 }.accessibilityLabel("Import or export playlists")
-                Button {
-                    Haptics.tick()
-                    showCreatePlaylist = true
+                Menu {
+                    Button("Empty playlist") { showCreatePlaylist = true }
+                    Button("Build from description") { builder = true }
                 } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 15, weight: .bold))

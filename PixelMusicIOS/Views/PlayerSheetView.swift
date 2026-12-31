@@ -11,6 +11,7 @@ struct PlayerSheetView: View {
     @AppStorage("playerBlur") private var playerBlur = 56.0
     @State private var isScrubbing = false
     @State private var scrubValue: Double = 0
+    @State private var chooseArtist = false
     @State private var lyricTools = false
     @State private var showLyrics = false
     @State private var info = false
@@ -48,6 +49,7 @@ struct PlayerSheetView: View {
                 .padding(.bottom, 22)
             }
         }
+        .sheet(isPresented: $chooseArtist) { if let song = player.currentTrack { ArtistPicker(song: song) } }
         .sheet(isPresented: $lyricTools) { LocalLyricsTools() }
         .sheet(isPresented: $info) { if let song = player.currentTrack { SongInspector(song: song) } }
         .sheet(isPresented: $showFormat) {
@@ -194,6 +196,7 @@ struct PlayerSheetView: View {
             .buttonStyle(RoundedPillPressStyle())
 
             Menu {
+                Button("View artists") { chooseArtist = true }
                 Button("Lyrics controls") { lyricTools = true }
                 Button { info = true } label: { Label("Song information and sharing", systemImage: "info.circle") }
                 Button { showFormat = true } label: {

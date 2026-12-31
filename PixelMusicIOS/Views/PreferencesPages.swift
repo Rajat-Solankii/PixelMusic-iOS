@@ -16,6 +16,7 @@ enum PreferencePage: String, Identifiable, CaseIterable {
     case artist = "Artist settings", experimental = "Experimental", home = "Customize Home"
     case palette = "Palette", bar = "Navigation bar", radius = "Corner radius", blur = "Blur settings"
     case layout = "Player layout", sound = "Equalizer", transition = "Edit transition", downloads = "Downloads"
+    case matching = "Playlist suggestions"
     case lossless = "Lossless sources"
     case widgets = "Widget Studio"
     case licenses = "Licenses", setup = "Setup", content = "Content", developer = "Diagnostics"
@@ -44,7 +45,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var search = ""
     private let groups: [(String, [PreferencePage])] = [
-        ("Music", [.account, .library, .content, .storage, .backup]),
+        ("Music", [.account, .library, .content, .matching, .storage, .backup]),
         ("Personalize", [.appearance, .home, .now, .behavior, .widgets]),
         ("Audio", [.playback, .sound, .lossless, .device]),
         ("App", [.experimental, .developer, .setup, .about])
@@ -78,6 +79,7 @@ struct PreferenceDetail: View {
     let page: PreferencePage
     @EnvironmentObject private var store: LocalStore
     @Environment(\.pixelScheme) private var scheme
+    @AppStorage("semanticSearch") private var semantic = true
     @AppStorage("compactRows") private var compact = false
     @AppStorage("playerBlur") private var blur = 56.0
     @AppStorage("explicitFilter") private var hideExplicit = false
@@ -129,6 +131,9 @@ struct PreferenceDetail: View {
             Toggle("Collapse on scroll", isOn: store.setting(\.navBarCollapseOnScroll))
             Toggle("Always collapsed", isOn: store.setting(\.navBarAlwaysCollapsed))
             Toggle("Auto-queue similar tracks", isOn: store.setting(\.autoQueueEnabled))
+        case .matching:
+            Toggle("Related English words", isOn: $semantic)
+            Text("Library → Playlists → + → Build from description matches local metadata. It can also use related words from the on-device English embedding when available.")
         case .content:
             Toggle("Hide explicit results in Search", isOn: $hideExplicit)
             Button("Clear recent searches", role: .destructive) { store.clearRecentSearches() }
