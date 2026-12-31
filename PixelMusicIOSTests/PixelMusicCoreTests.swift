@@ -1,0 +1,68 @@
+import XCTest
+@testable import PixelMusicIOS
+
+final class PixelMusicCoreTests: XCTestCase {
+
+    func testDeepLinkParserHandlesWrappedAndListen() {
+        XCTAssertEqual(DeepLinkParser.parse(URL(string: "https://pixelmusic.me/wrapped")!), .wrapped)
+        XCTAssertEqual(DeepLinkParser.parse(URL(string: "https://www.pixelmusic.me/wrapped/")!), .wrapped)
+        XCTAssertEqual(DeepLinkParser.parse(URL(string: "pixelmusic://wrapped")!), .wrapped)
+        XCTAssertEqual(DeepLinkParser.parse(URL(string: "https://www.pixelmusic.me/listen?v=abc123")!), .listen(id: "abc123"))
+        XCTAssertNil(DeepLinkParser.parse(URL(string: "https://evil.example/wrapped")!))
+        XCTAssertNil(DeepLinkParser.parse(URL(string: "http://pixelmusic.me/wrapped")!))
+    }
+
+    func testHTMLUnescapeAndArtworkUpgrade() {
+        XCTAssertEqual(SaavnService.unescapeHTML("Don&apos;t &amp; &#039;Stop&#039;"), "Don't & 'Stop'")
+        XCTAssertEqual(
+            SaavnService.upgradeArtworkURL("http://c.saavncdn.com/123/art-150x150.jpg"),
+            "https://c.saavncdn.com/123/art-500x500.jpg"
+        )
+    }
+
+    func testQualityURLBuilderRewritesBitrates() {
+        let urls = SaavnService.buildQualityURLs(fromDecrypted: "http://aac.saavncdn.com/song_96.mp4")
+        XCTAssertEqual(urls["96kbps"], "https://aac.saavncdn.com/song_96.mp4")
+        XCTAssertEqual(urls["160kbps"], "https://aac.saavncdn.com/song_160.mp4")
+        XCTAssertEqual(urls["320kbps"], "https://aac.saavncdn.com/song_320.mp4")
+    }
+
+    func testLRCAndTTMLParsing() {
+        let lrc = "[00:05.50]Hello world\n[00:12.00]Second line"
+        let parsedLRC = LyricsService.parseLRC(lrc)
+        XCTAssertEqual(parsedLRC.count, 2)
+        XCTAssertEqual(parsedLRC[0].text, "Hello world")
+        XCTAssertEqual(parsedLRC[0].timeSeconds ?? 0, 5.5, accuracy: 0.01)
+
+        let ttml = """
+        <tt><body><div>
+          <p begin="00:00:02.000">First line</p>
+          <p begin="00:00:06.500"><span>Second</span> line</p>
+        </div></body></tt>
+        """
+        let parsedTTML = LyricsService.parseTTML(ttml)
+        XCTAssertNotNil(parsedTTML)
+        XCTAssertTrue(parsedTTML?.isSynced == true)
+        XCTAssertEqual(parsedTTML?.lines.count, 2)
+        XCTAssertEqual(parsedTTML?.lines[1].text, "Second line")
+        XCTAssertTrue(LyricsService.isValidISRC("USRC17607839"))
+        XCTAssertFalse(LyricsService.isValidISRC("../bad"))
+    }
+
+    func testWrappedEngineAggregatesPlaysAndStreak() {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        let yesterday = cal.date(byAdding: .day, value: -1, to: today)!
+        let events = [
+            ListeningEvent(trackId: "a", title: "Song A", artist: "Artist 1", album: "Alb", artworkURL: nil, playedAt: today, listenedSeconds: 180),
+            ListeningEvent(trackId: "a", title: "Song A", artist: "Artist 1", album: "Alb", artworkURL: nil, playedAt: yesterday, listenedSeconds: 180),
+            ListeningEvent(trackId: "b", title: "Song B", artist: "Artist 2", album: "Alb2", artworkURL: nil, playedAt: today, listenedSeconds: 120)
+        ]
+        let stats = WrappedEngine.compute(events: events, kind: .allTime, now: today)
+        XCTAssertEqual(stats.totalPlays, 3)
+        XCTAssertEqual(stats.totalMinutes, 8)
+        XCTAssertEqual(stats.activeDays, 2)
+        XCTAssertEqual(stats.longestStreakDays, 2)
+        XCTAssertEqual(stats.topSongs.first?.id, "a")
+    }
+}

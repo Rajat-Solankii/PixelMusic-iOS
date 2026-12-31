@@ -1,0 +1,132 @@
+import SwiftUI
+
+struct ExploreView: View {
+    let onScrollDelta: (CGFloat) -> Void
+
+    @EnvironmentObject private var player: AudioPlayerEngine
+    @Environment(\.pixelScheme) private var scheme
+
+    private let moods = ["Trending", "Lo-Fi", "Workout", "Chill", "Romantic", "Punjabi", "Hip-Hop", "Indie"]
+    @State private var selectedMood = "Trending"
+    @State private var moodTracks: [Track] = []
+    @State private var spotlightTracks: [Track] = []
+    @State private var isLoading = false
+    @State private var lastScrollY: CGFloat = 0
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 22) {
+                Text("Explore")
+                    .font(.system(size: 32, weight: .bold, design: .rounded))
+                    .foregroundColor(scheme.onSurface)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(moods, id: \.self) { mood in
+                            let selected = mood == selectedMood
+                            Button {
+                                guard selectedMood != mood else { return }
+                                Haptics.tick()
+                                selectedMood = mood
+                                Task { await loadMood(mood) }
+                            } label: {
+                                Text(mood)
+                                    .font(.system(size: 13.5, weight: .semibold, design: .rounded))
+                                    .foregroundColor(selected ? scheme.onPrimary : scheme.onSurface)
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 9)
+                                    .background(selected ? scheme.primary : scheme.surfaceContainer)
+                                    .clipShape(Capsule())
+                            }
+                            .buttonStyle(RoundedPillPressStyle())
+                        }
+                    }
+                }
+
+                if !spotlightTracks.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        SectionHeaderView(title: "Featured carousel")
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 12) {
+                                ForEach(spotlightTracks.prefix(8)) { track in
+                                    Button {
+                                        Haptics.tick()
+                                        player.play(track: track, in: spotlightTracks)
+                                    } label: {
+                                        VStack(alignment: .leading, spacing: 8) {
+                                            ArtworkView(url: track.resolvedArtworkURL(), cornerRadius: 22)
+                                                .frame(width: 156, height: 156)
+                                            Text(track.title)
+                                                .font(.system(size: 14.5, weight: .bold, design: .rounded))
+                                                .foregroundColor(scheme.onSurface)
+                                                .lineLimit(1)
+                                            Text(track.displayArtist)
+                                                .font(.system(size: 12, design: .rounded))
+                                                .foregroundColor(scheme.onSurfaceVariant)
+                                                .lineLimit(1)
+                                        }
+                                        .frame(width: 156, alignment: .leading)
+                                    }
+                                    .buttonStyle(RoundedPillPressStyle())
+                                }
+                            }
+                        }
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionHeaderView(title: selectedMood, subtitle: "Curated online mix")
+                    if isLoading && moodTracks.isEmpty {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 28)
+                    } else {
+                        VStack(spacing: 6) {
+                            ForEach(moodTracks) { track in
+                                TrackRowView(
+                                    track: track,
+                                    isCurrent: player.currentTrack?.id == track.id,
+                                    isPlaying: player.isPlaying
+                                ) {
+                                    player.play(track: track, in: moodTracks)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(minLength: 160)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .background(
+                GeometryReader { geo in
+                    Color.clear.preference(key: ScrollOffsetPreferenceKey.self, value: geo.frame(in: .named("exploreScroll")).minY)
+                }
+            )
+        }
+        .coordinateSpace(name: "exploreScroll")
+        .onPreferenceChange(ScrollOffsetPreferenceKey.self) { minY in
+            let delta = lastScrollY - minY
+            lastScrollY = minY
+            onScrollDelta(delta)
+        }
+        .task {
+            if moodTracks.isEmpty {
+                await loadMood(selectedMood)
+            }
+            if spotlightTracks.isEmpty {
+                spotlightTracks = (try? await SaavnService.searchSongs(query: "new releases hits", limit: 12)) ?? []
+            }
+        }
+    }
+
+    private func loadMood(_ mood: String) async {
+        isLoading = true
+        defer { isLoading = false }
+        let query = mood == "Trending" ? "top hits songs" : "\(mood) songs"
+        if let tracks = try? await SaavnService.searchSongs(query: query, limit: 20) {
+            moodTracks = tracks
+        }
+    }
+}
