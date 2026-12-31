@@ -11,8 +11,10 @@ struct ExploreView: View {
     @State private var selectedMood = "Trending"
     @State private var moodTracks: [Track] = []
     @State private var spotlightTracks: [Track] = []
+    @State private var ytShelves: [ExploreShelf] = []
     @AppStorage("enableMixer") private var mixerEnabled = false
     @State private var showMixer = false
+    @State private var showProviders = false
     @State private var podcasts = false
     @State private var openFeed = false
     @State private var isLoading = false
@@ -28,6 +30,8 @@ struct ExploreView: View {
                 HStack {
                     Button { podcasts = true } label: { Label("Podcasts", systemImage: "mic.fill") }
                         .sheet(isPresented: $podcasts) { PodcastHomePage() }
+                    Button { showProviders = true } label: { Label("Sources", systemImage: "antenna.radiowaves.left.and.right") }
+                        .sheet(isPresented: $showProviders) { StreamingProviderSheet() }
                     if mixerEnabled {
                         Button { showMixer = true } label: { Label("DJ Space", systemImage: "dial.medium") }
                             .sheet(isPresented: $showMixer) { DeckMixer() }
@@ -79,6 +83,42 @@ struct ExploreView: View {
                                                 .lineLimit(1)
                                         }
                                         .frame(width: 156, alignment: .leading)
+                                    }
+                                    .buttonStyle(RoundedPillPressStyle())
+                                }
+                            }
+                        }
+                    }
+                    .padding(12)
+                    .background(
+                        CarouselCanvasOverlayView(artworkURL: spotlightTracks.first?.resolvedArtworkURL())
+                            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                    )
+                }
+
+                ForEach(ytShelves.prefix(3)) { shelf in
+                    VStack(alignment: .leading, spacing: 10) {
+                        SectionHeaderView(title: shelf.title, subtitle: shelf.sourceLabel)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 10) {
+                                ForEach(shelf.tracks.prefix(12)) { track in
+                                    Button {
+                                        Haptics.tick()
+                                        player.play(track: track, in: shelf.tracks)
+                                    } label: {
+                                        VStack(alignment: .leading, spacing: 6) {
+                                            ArtworkView(url: track.resolvedArtworkURL(), cornerRadius: 16)
+                                                .frame(width: 126, height: 126)
+                                            Text(track.title)
+                                                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                                                .foregroundColor(scheme.onSurface)
+                                                .lineLimit(1)
+                                            Text(track.displayArtist)
+                                                .font(.system(size: 11, design: .rounded))
+                                                .foregroundColor(scheme.onSurfaceVariant)
+                                                .lineLimit(1)
+                                        }
+                                        .frame(width: 126, alignment: .leading)
                                     }
                                     .buttonStyle(RoundedPillPressStyle())
                                 }
@@ -146,6 +186,11 @@ struct ExploreView: View {
             }
             if spotlightTracks.isEmpty {
                 spotlightTracks = (try? await SaavnService.searchSongs(query: "new releases hits", limit: 12)) ?? []
+            }
+            if ytShelves.isEmpty {
+                let region = StreamingConfigStore.shared.ytRegion
+                let lang = StreamingConfigStore.shared.ytLanguage
+                ytShelves = await InnerTubeEngine.browseShelves(browseId: "FEmusic_charts", region: region, language: lang)
             }
         }
     }

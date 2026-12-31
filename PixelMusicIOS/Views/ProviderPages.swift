@@ -44,8 +44,35 @@ struct ProviderPage: View {
 
 struct LosslessPage: View {
     @EnvironmentObject private var store: LocalStore
+    @ObservedObject private var config = StreamingConfigStore.shared
+    @State private var showAppleTokens = false
+
     var body: some View {
         List {
+            Section("Streaming modules") {
+                NavigationLink { ProviderOrderSheet() } label: {
+                    Label("Provider priority order", systemImage: "arrow.up.arrow.down")
+                }
+                NavigationLink { MonochromeModuleView() } label: {
+                    Label(config.monochromeEnabled ? "Monochrome FLAC (On)" : "Monochrome FLAC", systemImage: "waveform.badge.magnifyingglass")
+                }
+                NavigationLink { ArchiveTunePoolView() } label: {
+                    Label("ArchiveTune Pool", systemImage: "cylinder.split.1x2")
+                }
+                NavigationLink { JioSaavnModuleView() } label: {
+                    Label("JioSaavn AAC", systemImage: "bolt.horizontal.circle")
+                }
+                NavigationLink { InnerTubeXModuleView() } label: {
+                    Label("InnerTube (YouTube Music)", systemImage: "play.rectangle.fill")
+                }
+                NavigationLink { AddonsSettingsView() } label: {
+                    Label("HTTP Add-ons (\(config.installedAddons.count))", systemImage: "puzzlepiece.extension")
+                }
+                Button { showAppleTokens = true } label: {
+                    Label(AppleMusicTokens.hasTokens ? "Apple Music tokens (Saved)" : "Apple Music tokens", systemImage: "key.fill")
+                }
+            }
+
             Section {
                 let tracks = store.libraryTracks.filter { track in
                     guard let file = track.localFileName else { return false }
@@ -61,5 +88,6 @@ struct LosslessPage: View {
                 }
             }
         }
+        .sheet(isPresented: $showAppleTokens) { AppleTokensDialog() }
     }
 }

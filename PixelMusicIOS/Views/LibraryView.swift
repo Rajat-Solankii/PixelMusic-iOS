@@ -16,6 +16,7 @@ struct LibraryView: View {
     @State private var selecting = false
     @State private var importing = false
     @State private var showFileImporter = false
+    @State private var showProviders = false
     @State private var builder = false
     @State private var showCreatePlaylist = false
     @State private var newPlaylistName = ""
@@ -43,6 +44,7 @@ struct LibraryView: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 14) {
                     header
+                    LibrarySyncOverlayView()
                     if importing { ProgressView("Importing audio…") }
                     categoryPills
                     actionBar
@@ -73,8 +75,13 @@ struct LibraryView: View {
                 if case .success(let urls) = result {
                     Task {
                         importing = true
-                        defer { importing = false }
+                        LibrarySyncState.shared.begin(label: "Importing \(urls.count) file\(urls.count == 1 ? "" : "s")…", total: urls.count)
+                        defer {
+                            importing = false
+                            LibrarySyncState.shared.end()
+                        }
                         let imported = await LocalImportService.importFiles(from: urls)
+                        LibrarySyncState.shared.update(completed: imported.count)
                         store.upsertTracks(imported)
                         if !imported.isEmpty { Haptics.confirm() }
                     }
@@ -106,6 +113,20 @@ struct LibraryView: View {
                 .font(.system(size: 32, weight: .bold, design: .rounded))
                 .foregroundColor(scheme.onSurface)
             Spacer()
+
+            Button {
+                Haptics.tick()
+                showProviders = true
+            } label: {
+                Image(systemName: "antenna.radiowaves.left.and.right")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(scheme.onSurface)
+                    .frame(width: 40, height: 40)
+                    .background(scheme.surfaceContainer)
+                    .clipShape(Circle())
+            }
+            .buttonStyle(RoundedPillPressStyle())
+            .sheet(isPresented: $showProviders) { StreamingProviderSheet() }
 
             Button {
                 Haptics.tick()

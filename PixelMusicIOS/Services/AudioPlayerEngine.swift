@@ -370,7 +370,9 @@ final class AudioPlayerEngine: ObservableObject {
             Haptics.confirm()
             objectWillChange.send()
         } catch {
-            errorMessage = "Couldn't download \(track.title)."
+            let msg = "Couldn't download \(track.title)."
+            errorMessage = msg
+            CrashLogStore.shared.record(category: "download", message: msg, detail: error.localizedDescription)
         }
     }
 
@@ -399,30 +401,32 @@ final class AudioPlayerEngine: ObservableObject {
         scrobbledCurrentTrack = false
         playbackStartedAt = nil
 
-        // YouTube browse items arrive without direct stream URLs; match smoothly to JioSaavn 320 kbps AAC.
+        // YouTube browse items arrive without direct stream URLs; resolve across enabled providers in configured order.
         guard let resolvedURL = track.resolvedPlaybackURL(quality: store.preferences.streamingQuality) else {
             if track.source == .online {
                 Task { [weak self] in
                     guard let self else { return }
-                    let hits = (try? await SaavnService.searchSongs(query: "\(track.title) \(track.displayArtist)", limit: 2)) ?? []
-                    if let match = hits.first,
+                    if let resolved = await StreamingOrchestrator.resolveStream(for: track, quality: self.store.preferences.streamingQuality),
                        var updated = self.currentTrack, updated.id == track.id {
-                        updated.streamURLs = match.streamURLs
-                        if updated.durationSeconds <= 0 { updated.durationSeconds = match.durationSeconds }
-                        if updated.artworkURL == nil { updated.artworkURL = match.artworkURL }
+                        updated.streamURLs = resolved.fallbackURLs ?? ["320kbps": resolved.url.absoluteString]
                         self.queue[self.currentIndex] = updated
                         self.store.upsertTrack(updated)
+                        self.currentFormatInfo = resolved.format
                         self.loadAndPlayCurrent(autoPlay: autoPlay, startAtSeconds: startAtSeconds, skipCrossfade: skipCrossfade)
                     } else {
                         self.isBuffering = false
                         self.isPlaying = false
-                        self.errorMessage = "Audio stream unavailable for \(track.title)."
+                        let msg = "Audio stream unavailable for \(track.title)."
+                        self.errorMessage = msg
+                        CrashLogStore.shared.record(category: "playback", message: msg, detail: "Track ID: \(track.id), Artist: \(track.displayArtist)")
                     }
                 }
             } else {
                 isBuffering = false
                 isPlaying = false
-                errorMessage = "Local file missing for \(track.title)."
+                let msg = "Local file missing for \(track.title)."
+                errorMessage = msg
+                CrashLogStore.shared.record(category: "library", message: msg, detail: "Track ID: \(track.id)")
             }
             return
         }
@@ -493,7 +497,9 @@ final class AudioPlayerEngine: ObservableObject {
                 case .failed:
                     self.isBuffering = false
                     self.isPlaying = false
-                    self.errorMessage = "Failed to play \(track.title)."
+                    let msg = "Failed to play \(track.title)."
+                    self.errorMessage = msg
+                    CrashLogStore.shared.record(category: "avplayer", message: msg, detail: observed.error?.localizedDescription ?? resolvedURL.host ?? "unknown")
                 default:
                     break
                 }

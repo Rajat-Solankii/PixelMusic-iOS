@@ -108,23 +108,23 @@ All 54 phone routes have an entry below. Shared views and substitutes are intent
 | `.presentation.netease.auth.NeteaseLoginActivity` | Missing |
 | `.presentation.gdrive.auth.GDriveLoginActivity` | Missing |
 | `.presentation.qqmusic.auth.QqMusicLoginActivity` | Missing |
-| `.presentation.navidrome.auth.NavidromeLoginActivity` | Missing |
-| `.presentation.jellyfin.auth.JellyfinLoginActivity` | Missing |
+| `.presentation.navidrome.auth.NavidromeLoginActivity` | NavidromeAccountView – OpenSubsonic login, Keychain auth & streaming |
+| `.presentation.jellyfin.auth.JellyfinLoginActivity` | JellyfinAccountView – Jellyfin login, Keychain token & streaming |
 | `.ExternalPlayerActivity` | Open an audio document in PixelMusic → import and open the full player |
 
 ## Additional screens (15)
 
 | Android component | Source | iOS implementation |
 |---|---|---|
-| AddonsSettingsScreen | `presentation/screens/addons/AddonsSettingsScreen.kt` | Missing |
+| AddonsSettingsScreen | `presentation/screens/addons/AddonsSettingsScreen.kt` | AddonsSettingsView – HTTP JSON manifest install & toggle (no QuickJS) |
 | AppleMusicModuleScreen | `presentation/screens/lossless/MusicModuleScreens.kt` | ProviderPage / AccountBrowser – website only, no PixelMusic session or sync |
-| ArchiveTunePoolScreen | `presentation/screens/lossless/LosslessSourcesSettings.kt` | Missing |
+| ArchiveTunePoolScreen | `presentation/screens/lossless/LosslessSourcesSettings.kt` | ArchiveTunePoolView – Keychain API key & `/api/sources` health check |
 | AuthWebViewScreen | `presentation/screens/lossless/AuthWebViewScreen.kt` | ProviderPage / AccountBrowser – website only, no PixelMusic session or sync |
 | GDriveLoginScreen | `presentation/gdrive/auth/GDriveLoginActivity.kt` | Missing |
-| InnerTubeXModuleScreen | `presentation/screens/lossless/MusicModuleScreens.kt` | Missing |
-| JioSaavnModuleScreen | `presentation/screens/lossless/LosslessSourcesSettings.kt` | Missing |
-| ModulesHubScreen | `presentation/screens/lossless/LosslessSourcesSettings.kt` | LosslessPage – local formats and provider websites only |
-| MonochromeModuleScreen | `presentation/screens/lossless/MusicModuleScreens.kt` | Missing |
+| InnerTubeXModuleScreen | `presentation/screens/lossless/MusicModuleScreens.kt` | InnerTubeXModuleView – region/language & live charts probe |
+| JioSaavnModuleScreen | `presentation/screens/lossless/LosslessSourcesSettings.kt` | JioSaavnModuleView – quality, explicit filter & connectivity check |
+| ModulesHubScreen | `presentation/screens/lossless/LosslessSourcesSettings.kt` | LosslessPage – full module hub & provider priority |
+| MonochromeModuleScreen | `presentation/screens/lossless/MusicModuleScreens.kt` | MonochromeModuleView – mirror failover & live FLAC resolver test |
 | NoInternetScreen | `presentation/components/NoInternetComponents.kt` | Explore inline retry and offline list |
 | SetupGateLoadingScreen | `MainActivity.kt` | Native launch screen |
 | SetupScreen | `presentation/screens/SetupScreen.kt` | SetupFlow – combined setup checklist |
@@ -140,7 +140,7 @@ All 54 phone routes have an entry below. Shared views and substitutes are intent
 | BackupRestorePage | `presentation/screens/SetupScreen.kt` | SetupFlow – combined setup checklist |
 | BatteryOptimizationPage | `presentation/screens/SetupScreen.kt` | Android-specific flow omitted |
 | BrickBreakerOverlay | `presentation/components/brickbreaker/BrickBreakerOverlay.kt` | About → tap the waveform for PulseGame |
-| CarouselCanvasOverlay | `presentation/components/AlbumCarouselSelection.kt` | Missing |
+| CarouselCanvasOverlay | `presentation/components/AlbumCarouselSelection.kt` | CarouselCanvasOverlayView – animated ambient artwork backdrop |
 | CastControlsTabContent | `presentation/components/CastBottomSheet.kt` | iOS AirPlay route picker and system controls |
 | CastDevicesTabContent | `presentation/components/CastBottomSheet.kt` | iOS AirPlay route picker and system controls |
 | ClassicFullPlayerContent | `presentation/components/player/ClassicFullPlayerContent.kt` | PlayerSheetView – shared layout with style variants |
@@ -161,11 +161,11 @@ All 54 phone routes have an entry below. Shared views and substitutes are intent
 | LibraryOfflineSongsTab | `presentation/screens/LibraryOfflineSongsTab.kt` | LibraryView |
 | LibraryPlaylistsTab | `presentation/screens/LibraryMediaTabs.kt` | LibraryView |
 | LibrarySongsTab | `presentation/screens/LibrarySongsTab.kt` | LibraryView |
-| LibrarySyncOverlay | `presentation/screens/LibraryScreen.kt` | Missing |
+| LibrarySyncOverlay | `presentation/screens/LibraryScreen.kt` | LibrarySyncOverlayView – live import/sync progress banner |
 | MediaPermissionPage | `presentation/screens/SetupScreen.kt` | Files picker – explicit selection only |
 | NavBarLayoutPage | `presentation/screens/SetupScreen.kt` | SetupFlow – combined setup checklist |
 | NotificationsPermissionPage | `presentation/screens/SetupScreen.kt` | Android-specific flow omitted |
-| PaletteRegenerateSongSheetContent | `presentation/screens/SettingsCategoryScreen.kt` | Missing |
+| PaletteRegenerateSongSheetContent | `presentation/screens/SettingsCategoryScreen.kt` | PaletteRegenerateSheet – clears and rebuilds cached artwork palettes |
 | ReviewTabContent | `presentation/screens/storage/SmartStorageScreen.kt` | StoragePage – downloaded copies and duplicates only |
 | RulesTabContent | `presentation/screens/storage/SmartStorageScreen.kt` | StoragePage – review rules and recover deleted downloads |
 | ShareCardContent | `presentation/components/ShareBottomSheet.kt` | SongCardStudio – custom caption and color |
@@ -179,31 +179,31 @@ All 54 phone routes have an entry below. Shared views and substitutes are intent
 
 | Android component | Source | iOS implementation |
 |---|---|---|
-| AddonSettingsBottomSheet | `presentation/screens/addons/AddonsSettingsScreen.kt` | Missing |
+| AddonSettingsBottomSheet | `presentation/screens/addons/AddonsSettingsScreen.kt` | AddonSettingsSheet – toggle, downloads & manifest option editors |
 | AiPlaylistSheet | `presentation/components/AiPlaylistSheet.kt` | PlaylistBuilder – local matching and optional English word embeddings, no generative service |
 | AlbumMultiSelectionOptionSheet | `presentation/components/AlbumMultiSelectionOptionSheet.kt` | CollectionSelection – combine, play or queue multiple collections |
 | AllFilesAccessDialog | `presentation/components/AllFilesAccessDialog.kt` | Files picker – explicit selection only |
 | AnnouncementsInboxSheet | `presentation/components/AnnouncementsInboxSheet.kt` | WhatsNewSheetView – Team, recently added songs and default tab |
 | AppAnnouncementDialog | `presentation/components/AppAnnouncementDialog.kt` | WhatsNewSheetView – Team, recently added songs and default tab |
-| AppUpdateBottomSheet | `presentation/components/AppUpdateBottomSheet.kt` | Missing |
+| AppUpdateBottomSheet | `presentation/components/AppUpdateBottomSheet.kt` | AppUpdateSheet – GitHub Releases API check & changelog |
 | AppleMusicLoginSheet | `presentation/screens/lossless/AppleMusicLoginScreen.kt` | ProviderPage / AccountBrowser – website only, no PixelMusic session or sync |
-| AppleTokensSimpleDialog | `presentation/screens/lossless/LosslessSourcesSettings.kt` | Missing |
+| AppleTokensSimpleDialog | `presentation/screens/lossless/LosslessSourcesSettings.kt` | AppleTokensDialog – Keychain developer & media user tokens |
 | AudioFormatInfoSheet | `presentation/components/AudioFormatInfoSheet.kt` | SoundEditor – 10 bands on local files plus stream details |
 | BackupModuleSelectionDialog | `presentation/components/BackupModuleSelectionDialog.kt` | LibraryTools → Choose backup and restore sections |
 | BackupSectionSelectionDialog | `presentation/screens/SettingsCategoryScreen.kt` | LibraryTools → Choose backup and restore sections |
 | BackupTransferProgressDialog | `presentation/screens/SettingsCategoryScreen.kt` | LibraryTools – backup preparation and import progress |
 | BetaInfoBottomSheet | `presentation/components/BetaInfoBottomSheet.kt` | About → What changed in this build |
-| BirthdaySurpriseDialog | `presentation/components/BirthdaySurpriseDialog.kt` | Missing |
+| BirthdaySurpriseDialog | `presentation/components/BirthdaySurpriseDialog.kt` | BirthdaySurpriseView – remote config, wish POST & gift sheet |
 | CastBottomSheet | `presentation/components/CastBottomSheet.kt` | AirPlayButton – iOS output picker |
-| CatalogPickerDialog | `presentation/screens/addons/AddonsSettingsScreen.kt` | Missing |
+| CatalogPickerDialog | `presentation/screens/addons/AddonsSettingsScreen.kt` | CatalogPickerSheet – search & play from installed HTTP add-on |
 | ChangelogBottomSheet | `presentation/components/ChangelogBottomSheet.kt` | About → What changed in this build |
 | ChannelActionsBottomSheet | `presentation/telegram/dashboard/TelegramDashboardScreen.kt` | Missing |
 | CoverArtCropperDialog | `presentation/components/EditSongSheet.kt` | SongInspector → Edit details → Change cover artwork |
-| CrashReportDialog | `presentation/components/CrashReportDialog.kt` | Missing |
+| CrashReportDialog | `presentation/components/CrashReportDialog.kt` | CrashReportSheet – persisted diagnostics, copy & share |
 | CreateAiPlaylistDialog | `presentation/components/PlaylistCreationDialogs.kt` | PlaylistBuilder – local matching and optional English word embeddings, no generative service |
 | CreatePlaylistDialog | `presentation/screens/CreatePlaylistScreen.kt` | LibraryView → Playlists → + |
 | CustomPresetsSheet | `presentation/components/CustomPresetsSheet.kt` | SoundEditor → PresetManager |
-| DonateOptionsDialog | `presentation/screens/AboutScreen.kt` | Missing |
+| DonateOptionsDialog | `presentation/screens/AboutScreen.kt` | DonateOptionsView – UPI & Ko-fi links |
 | EditPlaylistDialog | `presentation/screens/CreatePlaylistScreen.kt` | PlaylistEditor and LibraryPicker – select and order songs |
 | EditSongSheet | `presentation/components/EditSongSheet.kt` | SongInspector – library metadata only |
 | ExploreListSheet | `presentation/components/explore/ExploreTintedCards.kt` | ExploreView → View all – mood collection only |
@@ -224,7 +224,7 @@ All 54 phone routes have an entry below. Shared views and substitutes are intent
 | LyricsMoreBottomSheet | `presentation/components/subcomps/LyricsMoreBottomSheet.kt` | LocalLyricsTools – timing and supplied LRC |
 | LyricsSheet | `presentation/components/LyricsSheet.kt` | LyricsPanelView – synced lyrics and word highlighting |
 | MixComposerSheet | `presentation/components/MixComposerSheet.kt` | Home → Your music and mixes → Smart Mix – library only |
-| MonochromeServersDialog | `presentation/screens/lossless/LosslessSourcesSettings.kt` | Missing |
+| MonochromeServersDialog | `presentation/screens/lossless/LosslessSourcesSettings.kt` | MonochromeServersDialog – custom HiFi/Relay mirror list |
 | MultiSelectionBottomSheet | `presentation/components/MultiSelectionBottomSheet.kt` | PlaylistEditor and LibraryPicker – select and order songs |
 | NoInternetDialog | `presentation/components/NoInternetComponents.kt` | Explore inline retry and offline list |
 | PlayStoreAnnouncementDialog | `presentation/components/PlayStoreAnnouncementDialog.kt` | Android-specific flow omitted |
@@ -233,9 +233,9 @@ All 54 phone routes have an entry below. Shared views and substitutes are intent
 | PlaylistBottomSheet | `presentation/components/PlaylistBottomSheet.kt` | AddToPlaylistSheet |
 | PlaylistCreationTypeDialog | `presentation/components/PlaylistCreationDialogs.kt` | Library → Playlists → + menu |
 | PlaylistMultiSelectionBottomSheet | `presentation/components/PlaylistMultiSelectionBottomSheet.kt` | CollectionSelection – combine, play or queue multiple collections |
-| PoolUrlSimpleDialog | `presentation/screens/lossless/LosslessSourcesSettings.kt` | Missing |
+| PoolUrlSimpleDialog | `presentation/screens/lossless/LosslessSourcesSettings.kt` | PoolUrlDialog – pool endpoint & Keychain API read key |
 | PrivacyPolicyDialog | `presentation/screens/AboutScreen.kt` | About → Data and privacy – local data summary |
-| ProviderOrderBottomSheet | `presentation/screens/lossless/LosslessSourcesSettings.kt` | Missing |
+| ProviderOrderBottomSheet | `presentation/screens/lossless/LosslessSourcesSettings.kt` | ProviderOrderSheet – reorderable priority & toggles |
 | QueueBottomSheet | `presentation/components/QueueBottomSheet.kt` | QueueSheetView |
 | RenamePlaylistDialog | `presentation/screens/PlaylistDetailScreen.kt` | PlaylistEditor and LibraryPicker – select and order songs |
 | RenamePresetDialog | `presentation/components/SavePresetDialog.kt` | SoundEditor → PresetManager |
@@ -246,8 +246,8 @@ All 54 phone routes have an entry below. Shared views and substitutes are intent
 | SongInfoBottomSheet | `presentation/components/SongInfoBottomSheet.kt` | SongInspector – library metadata only |
 | SongPickerBottomSheet | `presentation/components/SongPickerBottomSheet.kt` | PlaylistEditor and LibraryPicker – select and order songs |
 | SongPickerSheet | `presentation/screens/MashupScreen.kt` | DeckMixer – local file picker |
-| StreamingProviderSheet | `presentation/components/StreamingProviderSheet.kt` | Missing |
+| StreamingProviderSheet | `presentation/components/StreamingProviderSheet.kt` | StreamingProviderSheet – online, self-hosted & web sources |
 | TelegramChannelSearchSheet | `presentation/telegram/channel/TelegramChannelSearchSheet.kt` | Missing |
 | TimerOptionsBottomSheet | `presentation/components/TimerOptionsBottomSheet.kt` | PlayerSheetView – sleep timer |
-| UpiPaymentDialog | `presentation/screens/AboutScreen.kt` | Missing |
+| UpiPaymentDialog | `presentation/screens/AboutScreen.kt` | UpiPaymentSheet – QR code, copy UPI ID & `upi://` deep link |
 | WhyThisSongDialog | `presentation/components/WhyThisSongDialog.kt` | PlaylistBuilder – local matching and optional English word embeddings, no generative service |

@@ -31,11 +31,20 @@ enum ListenBrainzCredential {
 
 struct AccountPage: View {
     @EnvironmentObject private var store: LocalStore
+    @ObservedObject private var selfHosted = SelfHostedAccountStore.shared
     @State private var token = ""
     @State private var waiting = false
     @State private var error = ""
     var body: some View {
         Form {
+            Section("Self-hosted servers") {
+                NavigationLink { NavidromeAccountView() } label: {
+                    Label(selfHosted.isNavidromeConnected ? "Navidrome (Connected)" : "Navidrome / OpenSubsonic", systemImage: "server.rack")
+                }
+                NavigationLink { JellyfinAccountView() } label: {
+                    Label(selfHosted.isJellyfinConnected ? "Jellyfin (Connected)" : "Jellyfin Music", systemImage: "externaldrive.connected.to.line.below")
+                }
+            }
             Section("Music websites") {
                 ForEach(MusicAccount.allCases) { item in
                     NavigationLink(item.rawValue) { ProviderPage(account: item) }

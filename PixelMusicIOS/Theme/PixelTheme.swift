@@ -161,6 +161,18 @@ enum ArtworkPaletteExtractor {
     private static var cache: [String: UIColor] = [:]
     private static let lock = NSLock()
 
+    static func clearCache() {
+        lock.lock()
+        cache.removeAll()
+        lock.unlock()
+    }
+
+    static var cachedCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return cache.count
+    }
+
     static func dominantColor(for image: UIImage, cacheKey: String?) -> UIColor {
         if let cacheKey {
             lock.lock()

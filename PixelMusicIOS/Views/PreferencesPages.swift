@@ -87,6 +87,12 @@ struct PreferenceDetail: View {
     @AppStorage("enableMixer") private var mixer = false
     @AppStorage("autoExpand") private var autoExpand = false
     @State private var showEgg = false
+    @State private var showDonate = false
+    @State private var showUpdate = false
+    @State private var showCrashLogs = false
+    @State private var showBirthday = false
+    @State private var showPaletteRegen = false
+    @State private var showProviders = false
 
     var body: some View {
         Group {
@@ -118,7 +124,12 @@ struct PreferenceDetail: View {
             Picker("Theme", selection: store.setting(\.themeMode)) {
                 ForEach(AppThemeMode.allCases) { Text($0.label).tag($0) }
             }
+            Picker("Language", selection: store.setting(\.language)) {
+                ForEach(AppLanguage.allCases) { Text($0.label).tag($0) }
+            }
             link(.palette); link(.bar); link(.blur); link(.home)
+            Button("Regenerate artwork palettes") { showPaletteRegen = true }
+                .sheet(isPresented: $showPaletteRegen) { PaletteRegenerateSheet() }
         case .library:
             NavigationLink("Reorder library tabs") { LibraryOrderPage() }
             Toggle("Compact song rows", isOn: $compact)
@@ -145,7 +156,9 @@ struct PreferenceDetail: View {
                 ForEach(StreamingQuality.allCases) { Text($0.displayName).tag($0) }
             }
             Toggle("Auto-queue similar tracks", isOn: store.setting(\.autoQueueEnabled))
-            link(.transition); link(.sound)
+            Button("Streaming providers & priority") { showProviders = true }
+                .sheet(isPresented: $showProviders) { StreamingProviderSheet() }
+            link(.transition); link(.sound); link(.lossless)
         case .transition:
             Text("Crossfade on track changes · \(Int(store.preferences.crossfadeSeconds)) seconds")
             Slider(value: store.setting(\.crossfadeSeconds), in: 0...10, step: 1)
@@ -241,6 +254,10 @@ struct PreferenceDetail: View {
             LabeledContent("Library entries", value: "\(store.libraryTracks.count)")
             LabeledContent("Listening events", value: "\(store.listeningEvents.count)")
             LabeledContent("Saved queues", value: "\(store.queueHistory.count)")
+            Button("Crash & diagnostic logs (\(CrashLogStore.shared.entries.count))") { showCrashLogs = true }
+                .sheet(isPresented: $showCrashLogs) { CrashReportSheet() }
+            Button("Check for updates") { showUpdate = true }
+                .sheet(isPresented: $showUpdate) { AppUpdateSheet() }
         case .licenses:
             Text("This iOS build uses Apple system frameworks and no third-party Swift packages.")
             Link("Android project license", destination: URL(string: "https://github.com/ianshulyadav/PixelMusic/blob/main/LICENSE")!)
@@ -254,6 +271,12 @@ struct PreferenceDetail: View {
             }
             .fullScreenCover(isPresented: $showEgg) { PulseGame() }
             LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
+            Button("Check for updates") { showUpdate = true }
+                .sheet(isPresented: $showUpdate) { AppUpdateSheet() }
+            Button("Support PixelMusic (UPI / Ko-fi)") { showDonate = true }
+                .sheet(isPresented: $showDonate) { DonateOptionsView() }
+            Button("Birthday Surprise") { showBirthday = true }
+                .sheet(isPresented: $showBirthday) { BirthdaySurpriseView() }
             Link("PixelMusic website", destination: URL(string: "https://www.pixelmusic.me")!)
             NavigationLink("What changed in this build") {
                 List {

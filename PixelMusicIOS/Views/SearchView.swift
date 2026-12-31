@@ -5,8 +5,16 @@ struct SearchView: View {
     @EnvironmentObject private var player: AudioPlayerEngine
     @Environment(\.pixelScheme) private var scheme
 
+    enum SearchBackend: String, CaseIterable, Identifiable {
+        case jiosaavn = "JioSaavn"
+        case youtubeMusic = "YouTube Music"
+        var id: String { rawValue }
+    }
+
     @AppStorage("explicitFilter") private var hideExplicit = false
     @State private var query = ""
+    @State private var backend: SearchBackend = .jiosaavn
+    @State private var ytFilter: InnerTubeSearchFilter = .songs
     @State private var onlineResults: [Track] = []
     @State private var isSearching = false
     @State private var searchTask: Task<Void, Never>?
@@ -55,6 +63,33 @@ struct SearchView: View {
                 .padding(.vertical, 13)
                 .background(scheme.surfaceContainer)
                 .clipShape(Capsule())
+
+                Picker("Source", selection: $backend) {
+                    ForEach(SearchBackend.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+
+                if backend == .youtubeMusic {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(InnerTubeSearchFilter.allCases) { filter in
+                                let selected = ytFilter == filter
+                                Button {
+                                    ytFilter = filter
+                                    runSearch(query, immediate: true)
+                                } label: {
+                                    Text(filter.label)
+                                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                                        .foregroundColor(selected ? scheme.onPrimary : scheme.onSurface)
+                                        .padding(.horizontal, 14)
+                                        .padding(.vertical, 7)
+                                        .background(selected ? scheme.primary : scheme.surfaceContainer)
+                                        .clipShape(Capsule())
+                                }
+                            }
+                        }
+                    }
+                }
 
                 if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     if !store.preferences.recentSearches.isEmpty {
@@ -145,6 +180,9 @@ struct SearchView: View {
         .onChange(of: query) { newValue in
             runSearch(newValue, immediate: false)
         }
+        .onChange(of: backend) { _ in
+            runSearch(query, immediate: true)
+        }
     }
 
     private func runSearch(_ raw: String, immediate: Bool) {
@@ -155,13 +193,23 @@ struct SearchView: View {
             isSearching = false
             return
         }
+        let activeBackend = backend
+        let activeFilter = ytFilter
         searchTask = Task {
             if !immediate {
                 try? await Task.sleep(for: .milliseconds(320))
             }
             if Task.isCancelled { return }
             isSearching = true
-            let results = (try? await SaavnService.searchSongs(query: trimmed, limit: 22)) ?? []
+            let results: [Track]
+            switch activeBackend {
+            case .jiosaavn:
+                results = (try? await SaavnService.searchSongs(query: trimmed, limit: 22)) ?? []
+            case .youtubeMusic:
+                let region = StreamingConfigStore.shared.ytRegion
+                let lang = StreamingConfigStore.shared.ytLanguage
+                results = await InnerTubeEngine.search(query: trimmed, filter: activeFilter, region: region, language: lang)
+            }
             if Task.isCancelled { return }
             onlineResults = results.filter { !hideExplicit || !$0.explicit }
             isSearching = false
