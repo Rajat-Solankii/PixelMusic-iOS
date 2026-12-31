@@ -29,12 +29,12 @@ enum AnnouncementsService {
         }
 
         let rawList = payload.announcements ?? (payload.announcement.map { [$0] } ?? [])
-        return rawList.compactMap { item in
+        return rawList.compactMap { item -> AppAnnouncement? in
             guard let id = item.id?.trimmingCharacters(in: .whitespacesAndNewlines), !id.isEmpty,
                   let title = item.title?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty else {
                 return nil
             }
-            let safeURL = item.buttonUrl?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let safeURL = (item.buttonUrl?.trimmingCharacters(in: .whitespacesAndNewlines))
                 .flatMap { $0.hasPrefix("https://") ? $0 : nil }
             let safeLabel = safeURL != nil ? item.buttonLabel?.trimmingCharacters(in: .whitespacesAndNewlines) : nil
             return AppAnnouncement(

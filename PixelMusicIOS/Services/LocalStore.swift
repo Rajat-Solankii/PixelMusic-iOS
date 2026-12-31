@@ -355,6 +355,9 @@ final class LocalStore: ObservableObject {
               let defaults = try? JSONEncoder().encode(UserPreferences()),
               var settings = try? JSONSerialization.jsonObject(with: defaults) as? [String: Any] else { return nil }
         settings.merge(root["preferences"] as? [String: Any] ?? [:]) { _, stored in stored }
+        if (settings["eqBands"] as? [NSNumber])?.count != EqualizerPreset.labels.count {
+            settings["eqBands"] = UserPreferences().eqBands
+        }
         root["preferences"] = settings
         guard let upgraded = try? JSONSerialization.data(withJSONObject: root) else { return nil }
         return try? JSONDecoder().decode(PersistedAppState.self, from: upgraded)

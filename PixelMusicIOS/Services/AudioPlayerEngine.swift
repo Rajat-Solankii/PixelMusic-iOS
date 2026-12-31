@@ -186,6 +186,10 @@ final class AudioPlayerEngine: ObservableObject {
 
     func pause() {
         accumulateElapsed()
+        crossfadeTask?.cancel()
+        outgoingFadePlayer?.pause()
+        outgoingFadePlayer = nil
+        primaryPlayer.volume = 1
         if usingEQEngine {
             eqGraph.pause()
         } else {
@@ -476,7 +480,7 @@ final class AudioPlayerEngine: ObservableObject {
         itemStatusObserver?.invalidate()
         itemStatusObserver = item.observe(\.status, options: [.new]) { [weak self] observed, _ in
             Task { @MainActor [weak self] in
-                guard let self else { return }
+                guard let self, observed === self.primaryPlayer.currentItem else { return }
                 switch observed.status {
                 case .readyToPlay:
                     self.isBuffering = false
