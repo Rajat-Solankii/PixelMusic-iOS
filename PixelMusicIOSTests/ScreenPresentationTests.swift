@@ -7,16 +7,28 @@ final class ScreenPresentationTests: XCTestCase {
     func testSettingsPagesLayOutAtPhoneWidth() async {
         let store = LocalStore()
         let player = AudioPlayerEngine(store: store)
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
+            XCTFail("The simulator did not provide a window scene.")
+            return
+        }
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 375, height: 812)
+        window.isHidden = false
+        defer { window.isHidden = true; window.rootViewController = nil }
         for page in PreferencePage.allCases {
-            autoreleasepool {
-                let screen = NavigationStack { PreferenceDetail(page: page) }
-                    .environmentObject(store).environmentObject(player)
-                let host = UIHostingController(rootView: screen)
-                host.view.frame = CGRect(x: 0, y: 0, width: 375, height: 812)
-                host.view.setNeedsLayout()
-                host.view.layoutIfNeeded()
-                XCTAssertFalse(host.view.subviews.isEmpty, page.rawValue)
-            }
+            let ready = expectation(description: page.rawValue)
+            ready.assertForOverFulfill = false
+            let screen = NavigationStack {
+                PreferenceDetail(page: page).onAppear { ready.fulfill() }
+            }.environmentObject(store).environmentObject(player)
+            let host = UIHostingController(rootView: screen)
+            window.rootViewController = host
+            host.view.layoutIfNeeded()
+            await fulfillment(of: [ready], timeout: 3)
+            XCTAssertTrue(host.view.window === window, page.rawValue)
+            XCTAssertGreaterThan(host.view.bounds.height, 0, page.rawValue)
+            XCTAssertFalse(host.view.subviews.isEmpty, page.rawValue)
+            window.rootViewController = nil
         }
     }
 
