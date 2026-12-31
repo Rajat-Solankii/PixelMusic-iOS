@@ -78,6 +78,7 @@ struct SoundEditor: View {
                     }
                 }))
                 if store.preferences.eqEnabled {
+                    NavigationLink("Custom presets") { PresetManager() }
                     Picker("Preset", selection: Binding(get: { store.preferences.eqPresetId }, set: { id in
                         guard let preset = EqualizerPreset.all.first(where: { $0.id == id }) else { return }
                         change { $0.eqPresetId = id; $0.eqBands = preset.gains; $0.bassBoost = 0 }

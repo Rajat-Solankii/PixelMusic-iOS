@@ -48,7 +48,13 @@ enum LocalImportService {
         }
 
         let fm = FileManager.default
+        guard sourceURL.isFileURL,
+              (try? sourceURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
+              let type = UTType(filenameExtension: sourceURL.pathExtension), type.conforms(to: .audio) else { return nil }
         let destDir = LocalDirectories.url(for: .music)
+        if sourceURL.deletingLastPathComponent().standardizedFileURL.path == destDir.standardizedFileURL.path {
+            return await buildTrack(fromCopiedURL: sourceURL, fileName: sourceURL.lastPathComponent)
+        }
         let ext = sourceURL.pathExtension.isEmpty ? "m4a" : sourceURL.pathExtension
         let stem = sourceURL.deletingPathExtension().lastPathComponent
         let sanitizedStem = stem.replacingOccurrences(of: "/", with: "-")

@@ -11,6 +11,7 @@ struct PlayerSheetView: View {
     @AppStorage("playerBlur") private var playerBlur = 56.0
     @State private var isScrubbing = false
     @State private var scrubValue: Double = 0
+    @State private var lyricTools = false
     @State private var showLyrics = false
     @State private var info = false
     @State private var showFormat = false
@@ -47,6 +48,7 @@ struct PlayerSheetView: View {
                 .padding(.bottom, 22)
             }
         }
+        .sheet(isPresented: $lyricTools) { LocalLyricsTools() }
         .sheet(isPresented: $info) { if let song = player.currentTrack { SongInspector(song: song) } }
         .sheet(isPresented: $showFormat) {
             NavigationStack { SoundEditor() }
@@ -192,6 +194,7 @@ struct PlayerSheetView: View {
             .buttonStyle(RoundedPillPressStyle())
 
             Menu {
+                Button("Lyrics controls") { lyricTools = true }
                 Button { info = true } label: { Label("Song information and sharing", systemImage: "info.circle") }
                 Button { showFormat = true } label: {
                     Label("Stream info and equalizer", systemImage: "slider.horizontal.3")
@@ -360,6 +363,7 @@ struct PlayerSheetView: View {
 }
 
 struct LyricsPanelView: View {
+    @AppStorage("lyricOffset") private var lyricOffset = 0.0
     let track: Track
     let accent: Color
     @EnvironmentObject private var player: AudioPlayerEngine
@@ -368,13 +372,13 @@ struct LyricsPanelView: View {
     private func karaoke(_ line: LyricsLine, active: Bool) -> Text {
         guard active, !line.words.isEmpty else { return Text(line.text) }
         return line.words.reduce(Text("")) { text, word in
-            text + Text(word.text + " ").foregroundColor(player.currentTime >= word.startSeconds ? accent : scheme.onSurfaceVariant)
+            text + Text(word.text + " ").foregroundColor(player.currentTime + lyricOffset >= word.startSeconds ? accent : scheme.onSurfaceVariant)
         }
     }
 
     private var activeIndex: Int? {
         guard let lyrics = player.currentLyrics, lyrics.isSynced else { return nil }
-        let t = player.currentTime
+        let t = player.currentTime + lyricOffset
         return lyrics.lines.lastIndex { ($0.timeSeconds ?? .infinity) <= t + 0.15 }
     }
 
@@ -402,7 +406,7 @@ struct LyricsPanelView: View {
                                     .onTapGesture {
                                         if let ts = line.timeSeconds {
                                             Haptics.tick()
-                                            player.seek(to: ts)
+                                            player.seek(to: max(0, ts - lyricOffset))
                                         }
                                     }
                             }

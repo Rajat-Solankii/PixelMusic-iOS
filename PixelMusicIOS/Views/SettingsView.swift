@@ -36,6 +36,11 @@ struct AccountPage: View {
     @State private var error = ""
     var body: some View {
         Form {
+            Section("Music websites") {
+                ForEach(MusicAccount.allCases) { item in
+                    NavigationLink(item.rawValue) { ProviderPage(account: item) }
+                }
+            }
             Section {
                 if store.preferences.listenBrainzUsername.isEmpty {
                     SecureField("ListenBrainz user token", text: $token).textInputAutocapitalization(.never).autocorrectionDisabled()

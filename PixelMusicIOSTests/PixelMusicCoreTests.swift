@@ -117,3 +117,28 @@ final class ScreenDataTests: XCTestCase {
         XCTAssertEqual(show.tracks(in: files).map(\.id), ["2", "1"])
     }
 }
+
+final class ShortcutAndTransferTests: XCTestCase {
+    func testWidgetRoutes() {
+        for tab in [AppTab.search, .explore, .library] {
+            XCTAssertEqual(DeepLinkParser.parse(URL(string: "pixelmusic://" + tab.rawValue)!), .tab(tab))
+        }
+        XCTAssertNil(DeepLinkParser.parse(URL(string: "https://example.com/library")!))
+    }
+
+    func testTabOrderPreservesAllTabs() {
+        let result = LibraryCategory.ordered("offline,unknown,offline,songs")
+        XCTAssertEqual(result.first, .offline)
+        XCTAssertEqual(result.count, LibraryCategory.allCases.count)
+        XCTAssertEqual(Set(result), Set(LibraryCategory.allCases))
+    }
+
+    func testTransferOmitsFileLocationsAndMatchesByAlbum() throws {
+        let one = Track(id: "a", title: "Test", artist: "Example", album: "A", source: .local)
+        let two = Track(id: "b", title: "Test", artist: "Example", album: "B", localFileName: "private.wav", source: .local)
+        let data = try JSONEncoder().encode(PlaylistExchange(name: "Demo", tracks: [two, two]))
+        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("private.wav"))
+        let restored = try JSONDecoder().decode(PlaylistExchange.self, from: data)
+        XCTAssertEqual(restored.matches(in: [one, two]), [two])
+    }
+}

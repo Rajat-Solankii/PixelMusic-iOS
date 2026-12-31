@@ -626,6 +626,12 @@ final class AudioPlayerEngine: ObservableObject {
         }
     }
 
+    func useProvidedLyrics(_ lines: [LyricsLine]) {
+        lyricsTask?.cancel()
+        isLoadingLyrics = false
+        currentLyrics = LyricsResult(lines: lines, isSynced: true, provider: "Local LRC")
+    }
+
     private func loadLyrics(for track: Track) {
         lyricsTask?.cancel()
         isLoadingLyrics = true

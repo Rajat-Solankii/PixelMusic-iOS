@@ -9,6 +9,7 @@ struct LibraryView: View {
     @EnvironmentObject private var player: AudioPlayerEngine
     @Environment(\.pixelScheme) private var scheme
 
+    @AppStorage("libraryOrder") private var orderOfTabs = ""
     @AppStorage("songOrder") private var order = "Added"
     @State private var category: LibraryCategory = .songs
     @State private var sourceFilter: LibrarySourceFilter = .all
@@ -144,7 +145,7 @@ struct LibraryView: View {
     private var categoryPills: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(LibraryCategory.allCases) { item in
+                ForEach(LibraryCategory.ordered(orderOfTabs)) { item in
                     let selected = item == category
                     Button {
                         Haptics.tick()
@@ -212,6 +213,9 @@ struct LibraryView: View {
             }
 
             if category == .playlists {
+                NavigationLink { PlaylistTransfer().toolbar(.visible, for: .navigationBar) } label: {
+                    Image(systemName: "square.and.arrow.up.on.square").padding(8)
+                }.accessibilityLabel("Import or export playlists")
                 Button {
                     Haptics.tick()
                     showCreatePlaylist = true

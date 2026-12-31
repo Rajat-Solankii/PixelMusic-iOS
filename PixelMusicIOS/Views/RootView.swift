@@ -102,6 +102,7 @@ struct RootView: View {
         } message: {
             Text(player.errorMessage ?? "")
         }
+        .onChange(of: setupFinished) { if $0 { setup = false } }
         .onChange(of: selectedTab) { _ in
             isCollapsedByScroll = false
             scrollAccumulator = 0
