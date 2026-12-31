@@ -106,8 +106,8 @@ All 54 phone routes have an entry below. Shared views and substitutes are intent
 | `com.discord.socialsdk.AuthenticationActivity` | Missing |
 | `.presentation.telegram.auth.TelegramLoginActivity` | Missing |
 | `.presentation.netease.auth.NeteaseLoginActivity` | Missing |
-| `.presentation.gdrive.auth.GDriveLoginActivity` | Missing |
-| `.presentation.qqmusic.auth.QqMusicLoginActivity` | Missing |
+| `.presentation.gdrive.auth.GDriveLoginActivity` | GDriveAccountView – Drive REST v3 folder browser, Keychain token & import/play |
+| `.presentation.qqmusic.auth.QqMusicLoginActivity` | QQMusicCrypto (`musics.fcg` AES-128-GCM + XOR) ported; Android has no Kotlin login activity |
 | `.presentation.navidrome.auth.NavidromeLoginActivity` | NavidromeAccountView – OpenSubsonic login, Keychain auth & streaming |
 | `.presentation.jellyfin.auth.JellyfinLoginActivity` | JellyfinAccountView – Jellyfin login, Keychain token & streaming |
 | `.ExternalPlayerActivity` | Open an audio document in PixelMusic → import and open the full player |
@@ -120,7 +120,7 @@ All 54 phone routes have an entry below. Shared views and substitutes are intent
 | AppleMusicModuleScreen | `presentation/screens/lossless/MusicModuleScreens.kt` | ProviderPage / AccountBrowser – website only, no PixelMusic session or sync |
 | ArchiveTunePoolScreen | `presentation/screens/lossless/LosslessSourcesSettings.kt` | ArchiveTunePoolView – Keychain API key & `/api/sources` health check |
 | AuthWebViewScreen | `presentation/screens/lossless/AuthWebViewScreen.kt` | ProviderPage / AccountBrowser – website only, no PixelMusic session or sync |
-| GDriveLoginScreen | `presentation/gdrive/auth/GDriveLoginActivity.kt` | Missing |
+| GDriveLoginScreen | `presentation/gdrive/auth/GDriveLoginActivity.kt` | GDriveAccountView – Drive REST v3 folder browser, Keychain token & import/play |
 | InnerTubeXModuleScreen | `presentation/screens/lossless/MusicModuleScreens.kt` | InnerTubeXModuleView – region/language & live charts probe |
 | JioSaavnModuleScreen | `presentation/screens/lossless/LosslessSourcesSettings.kt` | JioSaavnModuleView – quality, explicit filter & connectivity check |
 | ModulesHubScreen | `presentation/screens/lossless/LosslessSourcesSettings.kt` | LosslessPage – full module hub & provider priority |

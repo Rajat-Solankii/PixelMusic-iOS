@@ -118,6 +118,25 @@ enum InnerTubeEngine {
         return parseSearchTracks(from: root)
     }
 
+    static func searchCollections(
+        query: String,
+        filter: InnerTubeSearchFilter,
+        region: String = "IN",
+        language: String = "en"
+    ) async -> [InnerTubeBrowseCollection] {
+        let clean = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return [] }
+        var payload: [String: Any] = [
+            "context": clientContext(region: region, language: language),
+            "query": clean
+        ]
+        if let params = filter.params?.removingPercentEncoding {
+            payload["params"] = params
+        }
+        guard let root = await postJSON(endpoint: "search", payload: payload) else { return [] }
+        return parseCollections(from: root)
+    }
+
     static func parseShelves(from root: Any) -> [ExploreShelf] {
         var shelfObjects: [[String: Any]] = []
         collectDicts(root, key: "musicCarouselShelfRenderer", into: &shelfObjects)

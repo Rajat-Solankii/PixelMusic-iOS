@@ -279,10 +279,17 @@ enum ProxyKind: String, Codable, CaseIterable, Identifiable {
 enum AppLanguage: String, Codable, CaseIterable, Identifiable {
     case system
     case en
-    case hi
+    case de
     case es
     case fr
-    case de
+    case id
+    case it
+    case ko
+    case nb
+    case pt
+    case ru
+    case zhHans
+    case hi
     case pa
     case ur
 
@@ -292,10 +299,17 @@ enum AppLanguage: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .system: return "System Default"
         case .en: return "English"
-        case .hi: return "हिन्दी (Hindi)"
+        case .de: return "Deutsch"
         case .es: return "Español"
         case .fr: return "Français"
-        case .de: return "Deutsch"
+        case .id: return "Bahasa Indonesia"
+        case .it: return "Italiano"
+        case .ko: return "한국어"
+        case .nb: return "Norsk Bokmål"
+        case .pt: return "Português"
+        case .ru: return "Русский"
+        case .zhHans: return "简体中文"
+        case .hi: return "हिन्दी (Hindi)"
         case .pa: return "ਪੰਜਾਬੀ (Punjabi)"
         case .ur: return "اردو (Urdu)"
         }

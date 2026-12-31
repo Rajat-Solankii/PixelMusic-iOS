@@ -37,12 +37,15 @@ struct AccountPage: View {
     @State private var error = ""
     var body: some View {
         Form {
-            Section("Self-hosted servers") {
+            Section("Self-hosted & cloud") {
                 NavigationLink { NavidromeAccountView() } label: {
                     Label(selfHosted.isNavidromeConnected ? "Navidrome (Connected)" : "Navidrome / OpenSubsonic", systemImage: "server.rack")
                 }
                 NavigationLink { JellyfinAccountView() } label: {
                     Label(selfHosted.isJellyfinConnected ? "Jellyfin (Connected)" : "Jellyfin Music", systemImage: "externaldrive.connected.to.line.below")
+                }
+                NavigationLink { GDriveAccountView() } label: {
+                    Label(KeychainSecret.read(account: GDriveClient.accessTokenAccount).isEmpty ? "Google Drive" : "Google Drive (Connected)", systemImage: "externaldrive.fill.badge.icloud")
                 }
             }
             Section("Music websites") {

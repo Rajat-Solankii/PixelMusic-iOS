@@ -458,12 +458,15 @@ struct StreamingProviderSheet: View {
                     }
                 }
 
-                Section("Self-hosted servers") {
+                Section("Self-hosted & cloud") {
                     NavigationLink { NavidromeAccountView() } label: {
                         Label("Navidrome / OpenSubsonic", systemImage: "server.rack")
                     }
                     NavigationLink { JellyfinAccountView() } label: {
                         Label("Jellyfin Music", systemImage: "externaldrive.connected.to.line.below")
+                    }
+                    NavigationLink { GDriveAccountView() } label: {
+                        Label("Google Drive", systemImage: "externaldrive.fill.badge.icloud")
                     }
                 }
 
