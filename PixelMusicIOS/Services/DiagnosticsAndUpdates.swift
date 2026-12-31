@@ -139,7 +139,7 @@ final class CrashLogStore: ObservableObject {
         return entries.map(\.fullText).joined(separator: "\n\n---\n\n")
     }
 
-    static func appendToBuffer(_ existing: [CrashLogEntry], entry: CrashLogEntry, limit: Int = 40) -> [CrashLogEntry] {
+    nonisolated static func appendToBuffer(_ existing: [CrashLogEntry], entry: CrashLogEntry, limit: Int = 40) -> [CrashLogEntry] {
         var next = [entry] + existing
         if next.count > limit {
             next = Array(next.prefix(limit))
