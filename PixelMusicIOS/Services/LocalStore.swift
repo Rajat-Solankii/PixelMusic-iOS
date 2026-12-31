@@ -96,7 +96,7 @@ final class LocalStore: ObservableObject {
 
     var albumGroups: [AlbumGroup] {
         let grouped = Dictionary(grouping: libraryTracks) { "\($0.displayAlbum.lowercased())|\($0.displayArtist.lowercased())" }
-        return grouped.values.compactMap { tracks in
+        return grouped.values.compactMap { tracks -> AlbumGroup? in
             guard let first = tracks.first else { return nil }
             return AlbumGroup(
                 title: first.displayAlbum,
@@ -109,7 +109,7 @@ final class LocalStore: ObservableObject {
 
     var artistGroups: [ArtistGroup] {
         let grouped = Dictionary(grouping: libraryTracks) { $0.displayArtist.lowercased() }
-        return grouped.values.compactMap { tracks in
+        return grouped.values.compactMap { tracks -> ArtistGroup? in
             guard let first = tracks.first else { return nil }
             return ArtistGroup(
                 name: first.displayArtist,

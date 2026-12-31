@@ -11,10 +11,15 @@ Native SwiftUI port of **PixelMusic** designed to build completely on **GitHub A
 - **PixelWrapped & Stats:** Listening stats with weekday bar chart, Queue History replay, monthly/yearly/all-time **PixelWrapped** hub, swipeable story viewer, and shareable poster card export via `ImageRenderer`.
 - **What's New & Deep Links:** Reads live team announcements from `www.pixelmusic.me/api/wishes?config=1`, and routes `pixelmusic://wrapped`, `https://pixelmusic.me/wrapped`, `https://www.pixelmusic.me/wrapped`, and `/listen?v=...` links.
 
-## Build on GitHub Actions (no Mac required)
-1. Push this folder to a **new GitHub repository** (e.g., `ianshulyadav/PixelMusic-iOS`) — keep it separate from the Android repo so `phone-release.yml` isn't triggered.
-2. Open the **Actions** tab → **Build iOS IPA** (runs automatically on pushes to `main` and `v*` tags).
-3. Download the **`PixelMusic-iOS-unsigned-ipa`** artifact.
-4. On Windows, sideload `PixelMusic-iOS-unsigned.ipa` onto your iPhone using **Sideloadly**, **AltStore**, or **SideStore**.
-   - Free Apple ID signing expires every 7 days (SideStore auto-refreshes on Wi-Fi).
-   - A paid Apple Developer account ($99/yr) removes the 7-day limit.
+## Library and audio tools
+
+- Open Settings > Customize Home to reorder or hide shelves. Smart Mix ranks library tracks by mood and listening history. Daily mixes group tracks by frequently played artist.
+- Open the player menu > Stream info and equalizer to inspect playback, choose a preset or adjust individual bands. Equalization uses imported and downloaded files. Crossfade applies when switching between playing AVPlayer items.
+- Settings > Library backup and duplicates exports personal library metadata and listening history. Keep exports private. The merge action preserves existing settings and entries. Back up audio separately.
+- Wrapped shows up to twelve chapters depending on available history. Sound profiles are estimates from titles and listening times.
+
+## Build and verification
+
+The [iOS workflow](../../actions/workflows/ios-build.yml) generates the Xcode project, tests on an available iPhone simulator and packages an unsigned device build. Download PixelMusic-iOS-unsigned-ipa from a successful run. The IPA needs signing before installation.
+
+The simulator tests cover model and parser behavior. Verify background playback, lock screen controls, EQ, transitions and AirPlay on a physical device. Website links require associated domains and site configuration. The account and additional provider services are incomplete and are not part of the tested playback paths.

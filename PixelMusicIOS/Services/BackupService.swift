@@ -76,7 +76,7 @@ enum BackupService {
 
     static func findDuplicates(in tracks: [Track]) -> [DuplicateTrackGroup] {
         let grouped = Dictionary(grouping: tracks) { $0.normalizedSignature }
-        return grouped.compactMap { sig, items in
+        return grouped.compactMap { sig, items -> DuplicateTrackGroup? in
             guard !sig.isEmpty, items.count > 1 else { return nil }
             return DuplicateTrackGroup(signature: sig, tracks: items)
         }.sorted { $0.tracks.count > $1.tracks.count }
