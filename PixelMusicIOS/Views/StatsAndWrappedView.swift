@@ -407,10 +407,10 @@ struct WrappedStoryView: View {
     var body: some View {
         ZStack(alignment: .topTrailing) {
             TabView(selection: $page) {
-                storySlide(title: "Your \(data.periodLabel) in music", big: "\(data.totalMinutes) min", sub: "\(data.totalPlays) plays across \(data.uniqueSongs) songs").tag(0)
-                storySlide(title: "Your top song", big: data.topSongs.first?.title ?? "—", sub: data.topSongs.first?.subtitle ?? "").tag(1)
-                storySlide(title: "Your top artist", big: data.topArtists.first?.title ?? "—", sub: "\(data.topArtists.first?.minutes ?? 0) min listened").tag(2)
-                storySlide(title: "Listening personality", big: data.personality.rawValue, sub: "Peaked around \(data.peakHourFormatted) · \(data.longestStreakDays)-day streak").tag(3)
+                ForEach(data.availableCards) { card in
+                    let copy = details(card)
+                    storySlide(title: copy.0, big: copy.1, sub: copy.2).tag(card.rawValue)
+                }
             }
             .tabViewStyle(.page(indexDisplayMode: .always))
             .background(
@@ -436,6 +436,26 @@ struct WrappedStoryView: View {
         }
     }
 
+    private func details(_ card: WrappedCardType) -> (String, String, String) {
+        func ranking(_ values: [WrappedTopItem]) -> String {
+            values.prefix(5).enumerated().map { "\($0.offset + 1). \($0.element.title)" }.joined(separator: "\n")
+        }
+        switch card {
+        case .intro: return ("PixelWrapped", data.periodLabel, "\(data.totalPlays) plays across \(data.activeDays) days")
+        case .minutes: return ("Time in music", "\(data.totalMinutes) min", "\(data.totalSessions) sessions")
+        case .topSong: return ("Top song", data.topSongs.first?.title ?? "", data.topSongs.first?.subtitle ?? "")
+        case .topSongs: return ("Top songs", ranking(data.topSongs), "\(data.uniqueSongs) songs played")
+        case .topArtist: return ("Top artist", data.topArtists.first?.title ?? "", "\(data.topArtists.first?.minutes ?? 0) minutes")
+        case .topArtists: return ("Top artists", ranking(data.topArtists), "\(data.uniqueArtists) artists played")
+        case .topAlbums: return ("Top albums", ranking(data.topAlbums), data.periodLabel)
+        case .genres: return ("Estimated sound profile", data.topGenres.first?.name ?? "", "Based on track names and listening times")
+        case .clock: return ("Peak listening hour", data.peakHourFormatted, "Busiest day · \(data.loudestWeekday)")
+        case .habits: return ("Longest streak", "\(data.longestStreakDays) days", "Longest session · \(data.longestSessionMinutes) minutes")
+        case .personality: return ("Listening personality", data.personality.rawValue, data.personality.subtitle)
+        case .summary: return ("Your \(data.periodLabel)", "\(data.uniqueSongs) songs", "\(data.totalMinutes) minutes · \(data.uniqueArtists) artists")
+        }
+    }
+
     private func storySlide(title: String, big: String, sub: String) -> some View {
         VStack(spacing: 16) {
             Spacer()
@@ -445,6 +465,8 @@ struct WrappedStoryView: View {
                 .foregroundColor(scheme.primary)
             Text(big)
                 .font(.system(size: 40, weight: .heavy, design: .rounded))
+                .minimumScaleFactor(0.45)
+                .lineLimit(8)
                 .foregroundColor(scheme.onSurface)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 24)
